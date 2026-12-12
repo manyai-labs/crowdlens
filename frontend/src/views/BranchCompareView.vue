@@ -2,7 +2,7 @@
   <div class="branch-compare">
     <header class="compare-header">
       <div class="header-left">
-        <button type="button" class="brand-btn" @click="router.push('/')"><BrandMark theme="light" size="sm" /></button>
+        <button type="button" class="brand-btn" @click="router.push('/')"><BrandMark theme="dark" size="sm" /></button>
         <span class="divider">/</span>
         <span class="page-title">Counterfactual Branch Diff</span>
       </div>

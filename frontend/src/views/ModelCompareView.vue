@@ -2,7 +2,7 @@
   <div class="model-compare">
     <header class="compare-header">
       <div class="header-left">
-        <button type="button" class="brand-btn" @click="router.push('/')"><BrandMark theme="light" size="sm" /></button>
+        <button type="button" class="brand-btn" @click="router.push('/')"><BrandMark theme="dark" size="sm" /></button>
         <span class="divider">/</span>
         <span class="page-title">Cross-Model Diff</span>
       </div>
@@ -938,6 +938,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .field-label {
@@ -950,12 +951,17 @@ onUnmounted(() => {
 
 .picker-field select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 9px 12px;
   border: 1px solid #D1D5DB;
   border-radius: 6px;
   background: #FFFFFF;
   color: #171717;
   font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .swap-btn {
@@ -1367,10 +1373,15 @@ onUnmounted(() => {
 .fill-a { background: #171717; }
 .fill-b { background: #FF4500; }
 
-.stance-table-wrap { overflow-x: auto; }
+.stance-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 
 .stance-table {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   font-size: 0.85rem;
 }
@@ -1466,6 +1477,24 @@ onUnmounted(() => {
 }
 
 @media (max-width: 820px) {
+  .compare-header {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 10px 14px;
+  }
+  .header-left,
+  .header-right {
+    flex-wrap: wrap;
+  }
+  .header-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .compare-main {
+    padding: 16px 12px 48px;
+  }
   .picker-grid,
   .runner-grid { grid-template-columns: 1fr; }
   .side-cards,

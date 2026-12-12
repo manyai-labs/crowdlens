@@ -3,7 +3,7 @@
     <!-- Header -->
     <header class="app-header">
       <div class="header-left">
-        <a class="brand" href="/" @click.prevent="router.push('/')"><BrandMark theme="light" size="sm" /></a>
+        <a class="brand" href="/" @click.prevent="router.push('/')"><BrandMark theme="dark" size="sm" /></a>
       </div>
       
       <div class="header-center">

@@ -9,6 +9,7 @@
 
 <script setup>
 import './workflow.css'
+import './styles/swiss-optical.css'
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import WorkflowControls from './components/WorkflowControls.vue'

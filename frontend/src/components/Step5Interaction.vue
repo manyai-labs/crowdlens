@@ -451,7 +451,7 @@ const showAgentDropdown = ref(false)
 const selectedAgent = ref(null)
 const selectedAgentIndex = ref(null)
 const showFullProfile = ref(true)
-const showToolsDetail = ref(true)
+const showToolsDetail = ref(false)
 
 // Chat State
 const chatInput = ref('')
@@ -1449,9 +1449,9 @@ watch(() => props.simulationId, (newId) => {
   padding: 7px 12px;
   font-size: 12px;
   font-weight: 500;
-  color: #6B7280;
-  background: #F3F4F6;
-  border: 1px solid transparent;
+  color: #374151;
+  background: #F6F3F2;
+  border: 1px solid rgba(28, 27, 27, 0.12);
   border-radius: 20px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1460,8 +1460,8 @@ watch(() => props.simulationId, (newId) => {
 }
 
 .tab-pill:hover {
-  background: #E5E7EB;
-  color: #374151;
+  background: #EAE7E7;
+  color: #1C1B1B;
 }
 
 .tab-pill:disabled {
@@ -1472,10 +1472,10 @@ watch(() => props.simulationId, (newId) => {
 .interview-mode-badge {
   display: inline-block;
   margin-left: 6px;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  background: #EEF2FF;
-  color: #3730A3;
+  background: #D4E3FF;
+  color: #004785;
   font-size: 10px;
   font-weight: 600;
 }
@@ -1484,12 +1484,12 @@ watch(() => props.simulationId, (newId) => {
   padding: 8px 20px;
   font-size: 12px;
   line-height: 1.45;
-  border-bottom: 1px solid #E5E7EB;
+  border-bottom: 1px solid rgba(28, 27, 27, 0.10);
 }
 
 .interview-mode-note.stateless {
-  background: #F5F7FF;
-  color: #3730A3;
+  background: #F0F6FF;
+  color: #004785;
 }
 
 .interview-mode-note.unavailable {

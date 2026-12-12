@@ -554,10 +554,14 @@ const formatRounds = (simulation) => {
   return `${current}/${total} rounds`
 }
 
+const isHttpUrl = (value) => /^https?:\/\//i.test(String(value || '').trim())
+
 // Get file type (for styling)
 const getFileType = (filename) => {
   if (!filename) return 'other'
-  const ext = filename.split('.').pop()?.toLowerCase()
+  if (isHttpUrl(filename)) return 'url'
+  const base = String(filename).split(/[/?#]/).pop() || ''
+  const ext = base.includes('.') ? base.split('.').pop()?.toLowerCase() : ''
   const typeMap = {
     'pdf': 'pdf',
     'doc': 'doc', 'docx': 'doc',
@@ -573,17 +577,28 @@ const getFileType = (filename) => {
 // Get file type label text
 const getFileTypeLabel = (filename) => {
   if (!filename) return 'FILE'
-  const ext = filename.split('.').pop()?.toUpperCase()
-  return ext || 'FILE'
+  if (isHttpUrl(filename)) return 'URL'
+  const base = String(filename).split(/[/?#]/).pop() || ''
+  const ext = base.includes('.') ? base.split('.').pop()?.toUpperCase() : ''
+  if (!ext || ext.length > 5) return 'FILE'
+  return ext
 }
 
 // Truncate filename (preserve extension)
 const truncateFilename = (filename, maxLength) => {
   if (!filename) return 'Unknown File'
+  if (isHttpUrl(filename)) {
+    const clean = String(filename).replace(/^https?:\/\/(www\.)?/i, '')
+    if (clean.length <= maxLength) return clean
+    return clean.slice(0, Math.max(4, maxLength - 1)) + '…'
+  }
   if (filename.length <= maxLength) return filename
 
   const ext = filename.includes('.') ? '.' + filename.split('.').pop() : ''
   const nameWithoutExt = filename.slice(0, filename.length - ext.length)
+  if (ext.length >= maxLength - 3) {
+    return filename.slice(0, Math.max(4, maxLength - 1)) + '…'
+  }
   const truncatedName = nameWithoutExt.slice(0, maxLength - ext.length - 3) + '...'
   return truncatedName + ext
 }
@@ -971,6 +986,8 @@ onUnmounted(() => {
 /* Container */
 .history-database {
   position: relative;
+  z-index: 1;
+  isolation: isolate;
   width: 100%;
   min-height: 280px;
   margin-top: 40px;
@@ -1004,9 +1021,9 @@ onUnmounted(() => {
   right: 0;
   bottom: 0;
   background-image:
-    linear-gradient(to right, rgba(0, 0, 0, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
-  background-size: 50px 50px;
+    linear-gradient(to right, rgba(28, 27, 27, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 27, 27, 0.032) 1px, transparent 1px);
+  background-size: 32px 32px;
   /* Position from top-left, height changes extend only to bottom without affecting existing grid */
   background-position: top left;
 }
@@ -1017,9 +1034,9 @@ onUnmounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.9) 0%, transparent 15%, transparent 85%, rgba(255, 255, 255, 0.9) 100%),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.8) 0%, transparent 20%, transparent 80%, rgba(255, 255, 255, 0.8) 100%);
+  background:
+    linear-gradient(to right, rgba(252, 249, 248, 0.92) 0%, transparent 12%, transparent 88%, rgba(252, 249, 248, 0.92) 100%),
+    linear-gradient(to bottom, rgba(252, 249, 248, 0.85) 0%, transparent 18%, transparent 82%, rgba(252, 249, 248, 0.85) 100%);
   pointer-events: none;
 }
 
@@ -1067,17 +1084,17 @@ onUnmounted(() => {
   position: absolute;
   width: 280px;
   background: #FFFFFF;
-  border: 1px solid #E5E7EB;
-  border-radius: 0;
+  border: 1px solid rgba(28, 27, 27, 0.10);
+  border-radius: 12px;
   padding: 14px;
   cursor: pointer;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 700ms cubic-bezier(0.23, 1, 0.32, 1), opacity 700ms cubic-bezier(0.23, 1, 0.32, 1);
+  box-shadow: 0 1px 3px rgba(13, 14, 17, 0.04), 0 6px 16px rgba(13, 14, 17, 0.03);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 700ms cubic-bezier(0.23, 1, 0.32, 1), opacity 700ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .project-card:hover {
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  border-color: rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 26px rgba(13, 14, 17, 0.09);
+  border-color: rgba(216, 57, 0, 0.42);
   z-index: 1000 !important;
 }
 
@@ -1188,9 +1205,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 4px 6px;
-  background: rgba(255, 255, 255, 0.7);
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 6px;
   transition: all 0.2s ease;
 }
 
@@ -1227,12 +1247,16 @@ onUnmounted(() => {
 .file-tag.code { background: #eae6f2; color: #815aa6; }
 .file-tag.img { background: #e6f2f2; color: #5aa6a6; }
 .file-tag.zip { background: #f2f0e6; color: #a69b5a; }
+.file-tag.url { background: #d4e3ff; color: #004785; }
 .file-tag.other { background: #f3f4f6; color: #6b7280; }
 
 .file-name {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 0.7rem;
   color: #4b5563;
+  flex: 1;
+  min-width: 0;
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
