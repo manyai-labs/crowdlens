@@ -304,7 +304,7 @@ const entityTypes = computed(() => {
   if (!props.graphData?.nodes) return []
   const typeMap = {}
   // Beautiful color palette
-  const colors = ['#FF6B35', '#004E89', '#7B2D8E', '#1A936F', '#C5283D', '#E9724C', '#3498db', '#9b59b6', '#27ae60', '#f39c12']
+  const colors = ['#D83900', '#005DAA', '#0F766E', '#B45309', '#334155', '#15803D', '#9A3412', '#2563EB', '#0369A1', '#64748B']
   
   props.graphData.nodes.forEach(node => {
     const type = node.labels?.find(l => l !== 'Entity') || 'Entity'
@@ -807,10 +807,10 @@ const renderGraph = () => {
       node.attr('stroke', '#fff').attr('stroke-width', 2.5)
       linkGroup.selectAll('path').attr('stroke', '#C0C0C0').attr('stroke-width', 1.5)
       // Highlight selected node
-      d3.select(event.target).attr('stroke', '#E91E63').attr('stroke-width', 4)
+      d3.select(event.target).attr('stroke', '#D83900').attr('stroke-width', 4)
       // Highlight edges connected to this node
       link.filter(l => l.source.id === d.id || l.target.id === d.id)
-        .attr('stroke', '#E91E63')
+        .attr('stroke', '#D83900')
         .attr('stroke-width', 2.5)
 
       selectedItem.value = {
@@ -838,7 +838,7 @@ const renderGraph = () => {
           applyForensicHighlight()
           if (selectedItem.value?.type === 'node') {
             node.filter(n => n.rawData?.uuid === selectedItem.value.data?.uuid)
-              .attr('stroke', '#E91E63')
+              .attr('stroke', '#D83900')
               .attr('stroke-width', 4)
           }
         } else {
@@ -1086,19 +1086,20 @@ onUnmounted(() => {
 
 .legend-title {
   display: block;
-  font-size: 11px;
-  font-weight: 600;
-  color: #E91E63;
-  margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #D83900;
+  margin-bottom: 8px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.08em;
 }
 
 .legend-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  max-width: 320px;
+  gap: 8px 14px;
+  max-width: 300px;
 }
 
 .legend-item {
@@ -1174,7 +1175,7 @@ onUnmounted(() => {
 }
 
 input:checked + .slider {
-  background-color: #7B2D8E;
+  background-color: #D83900;
 }
 
 input:checked + .slider:before {
@@ -1464,7 +1465,7 @@ input:checked + .slider:before {
   width: 40px;
   height: 40px;
   border: 3px solid #E0E0E0;
-  border-top-color: #7B2D8E;
+  border-top-color: #D83900;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin: 0 auto 16px;

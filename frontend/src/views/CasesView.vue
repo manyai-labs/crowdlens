@@ -1,7 +1,7 @@
 <template>
   <div class="cases-view">
     <header class="app-header">
-      <div class="brand" @click="router.push('/')">CrowdLens</div>
+      <div class="brand" @click="router.push('/')"><BrandMark theme="dark" size="sm" /></div>
       <div class="header-title">Cases</div>
       <button class="new-case-btn" @click="showCreate = true">+ New Case</button>
     </header>
@@ -143,6 +143,7 @@
 </template>
 
 <script setup>
+import BrandMark from '../components/BrandMark.vue'
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { listCases, createCase, getCalibrationLedger } from '../api/graph'
@@ -292,7 +293,7 @@ onMounted(loadCases)
 .reliability-box, .gaps-box { background: #FFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 12px 14px; }
 .box-title { font-size: 10px; font-weight: 700; color: #6B7280; margin-bottom: 8px; }
 .reliability-svg { width: 100%; max-width: 280px; height: auto; display: block; }
-.rel-axis { font-family: 'JetBrains Mono', monospace; font-size: 9px; fill: #6B7280; }
+.rel-axis { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; fill: #4B5563; }
 .gaps-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .gaps-list li { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 5px; border-bottom: 1px solid #F3F4F6; }
 .gap-cnt { font-weight: 700; color: #C2410C; }

@@ -166,21 +166,132 @@ onMounted(() => refresh())
 onUnmounted(() => { active = false; clearTimeout(timer) })
 </script>
 <style scoped>
-.readiness { margin: 1rem 0 1.5rem; padding: 1rem; border: 1px solid #b9bec3; border-radius: 6px; background: #fff; }
-h2 { font-size: 1.25rem; margin-bottom: .75rem; }
-p, dd { line-height: 1.5; overflow-wrap: anywhere; }
-dt { margin-top: .8rem; font-weight: 600; }
-dd { margin: .2rem 0 0; }
-.hint { margin-top: .9rem; color: #535b65; font-size: .8rem; }
-.advisory { margin: .45rem 0 0; padding: .45rem .65rem; border-left: 3px solid #b45309; background: #fffbeb; color: #7c2d12; font-size: .88rem; border-radius: 0 4px 4px 0; }
-.action-hint { margin: .4rem 0 0; color: #1f2937; font-size: .88rem; }
-.action-hint code { padding: .1rem .35rem; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 3px; font-family: 'JetBrains Mono', monospace; font-size: .82rem; }
-.local-model-selector { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .5rem; }
-.local-model-selector select { min-height: 36px; max-width: 100%; padding: .3rem .5rem; border: 1px solid #9ca3af; border-radius: 4px; background: #fff; color: #111827; font-size: .85rem; }
-.select-local-model-btn { margin-top: 0; min-height: 36px; padding: .35rem .7rem; font-size: .85rem; }
-.select-status { margin: .4rem 0 0; color: #166534; font-size: .85rem; }
-.select-error { margin: .4rem 0 0; color: #b91c1c; font-size: .85rem; }
-button { margin-top: .8rem; padding: .6rem .8rem; min-height: 44px; background: #f3f7fa; color: #254b73; border: 1px solid #254b73; border-radius: 4px; cursor: pointer; }
-button:disabled { opacity: .6; cursor: default; }
-button:focus-visible, select:focus-visible { outline: 3px solid #d89522; outline-offset: 3px; }
+.readiness {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(28, 27, 27, 0.10);
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(13, 14, 17, 0.04), 0 6px 16px rgba(13, 14, 17, 0.03);
+}
+h2 {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #1C1B1B;
+  margin-bottom: 4px;
+}
+p, dd {
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: #5E5E62;
+  overflow-wrap: anywhere;
+}
+dl {
+  margin-top: 8px;
+}
+dt {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(28, 27, 27, 0.08);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #1C1B1B;
+}
+dt:first-child {
+  margin-top: 4px;
+}
+dd {
+  margin: 3px 0 0;
+  color: #46464A;
+}
+.hint {
+  margin-top: 12px;
+  color: #706F73;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+}
+.advisory {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid #D83900;
+  background: #FFF4EE;
+  color: #872000;
+  font-size: 0.82rem;
+  border-radius: 0 6px 6px 0;
+}
+.action-hint {
+  margin: 6px 0 0;
+  color: #1C1B1B;
+  font-size: 0.82rem;
+}
+.action-hint code {
+  padding: 2px 6px;
+  background: #F6F3F2;
+  border: 1px solid rgba(28, 27, 27, 0.12);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+}
+.local-model-selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.local-model-selector select {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid rgba(28, 27, 27, 0.16);
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #1C1B1B;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+}
+.select-local-model-btn {
+  margin-top: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+.select-status {
+  margin: 6px 0 0;
+  color: #166534;
+  font-size: 0.82rem;
+}
+.select-error {
+  margin: 6px 0 0;
+  color: #B91C1C;
+  font-size: 0.82rem;
+}
+button {
+  margin-top: 12px;
+  padding: 7px 14px;
+  min-height: 38px;
+  background: #F6F3F2;
+  color: #1C1B1B;
+  border: 1px solid rgba(28, 27, 27, 0.14);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+button:hover:not(:disabled) {
+  background: #EAE7E7;
+  border-color: rgba(28, 27, 27, 0.24);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible, select:focus-visible {
+  outline: 2px solid #FF4500;
+  outline-offset: 3px;
+}
 </style>

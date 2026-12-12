@@ -3,7 +3,7 @@
     <!-- Header -->
     <header class="app-header">
       <div class="header-left">
-        <a class="brand" href="/" @click.prevent="router.push('/')">CrowdLens</a>
+        <a class="brand" href="/" @click.prevent="router.push('/')"><BrandMark theme="dark" size="sm" /></a>
       </div>
       
       <div class="header-center">
@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import BrandMark from '../components/BrandMark.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GraphPanel from '../components/GraphPanel.vue'

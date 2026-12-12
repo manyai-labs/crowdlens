@@ -4234,11 +4234,14 @@ watch(() => props.reportId, (newId) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   margin-bottom: 10px;
 }
 
 .action-label {
   font-size: 12px;
+  overflow-wrap: anywhere;
   font-weight: 600;
   color: #374151;
   text-transform: uppercase;
@@ -6456,7 +6459,7 @@ watch(() => props.reportId, (newId) => {
 
 <style scoped>
 .report-export-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
-.report-download { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 14px; border: 1px solid #6b7280; color: #111827; text-decoration: underline; border-radius: 4px; }
+.report-download { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 14px; border: 1px solid #6b7280; color: #111827; text-decoration: none; border-radius: 8px; }
 .report-download-brief { background: #111827; border-color: #111827; color: #ffffff; text-decoration: none; font-weight: 600; }
 .report-download-brief:hover { background: #1f2937; }
 .report-download:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }

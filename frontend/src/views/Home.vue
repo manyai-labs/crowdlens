@@ -1,118 +1,209 @@
 <template>
   <div class="home-container">
-    <!-- Top Navigation Bar -->
-    <nav class="navbar" :style="s.navbar">
-      <div class="nav-brand" :style="s.navBrand">CrowdLens</div>
-      <div class="nav-links" :style="s.navLinks">
-        <a href="/cases" class="cases-link" :style="s.githubLink" style="cursor: pointer;" @click.prevent="router.push('/cases')">
-          Cases
+    <!-- Top Navigation Bar (Obsidian Swiss Optical Studio Shell) -->
+    <header class="navbar">
+      <div class="navbar-inner">
+        <a href="/" class="nav-brand" @click.prevent="router.push('/')">
+          <BrandMark theme="dark" size="md" version="v0.2.0" />
         </a>
-        <a href="/compare-models" class="cases-link" :style="s.githubLink" style="cursor: pointer;" @click.prevent="router.push('/compare-models')">
-          Model Diff
-        </a>
-        <a href="https://github.com/alinojoumi8/crowdlens" target="_blank" rel="noopener noreferrer" class="github-link" :style="s.githubLink">
-          Source on GitHub <span>↗</span>
-        </a>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a
+            href="/cases"
+            class="nav-link cases-link"
+            @click.prevent="router.push('/cases')"
+          >
+            Cases
+          </a>
+          <a
+            href="/compare-models"
+            class="nav-link cases-link"
+            @click.prevent="router.push('/compare-models')"
+          >
+            Model Diff
+          </a>
+          <a
+            href="https://github.com/alinojoumi8/crowdlens"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="nav-link github-link"
+          >
+            <span>Source on GitHub</span>
+            <span class="nav-arrow" aria-hidden="true">↗</span>
+          </a>
+          <span class="nav-divider" aria-hidden="true"></span>
+          <span class="nav-status-pill" :class="{ 'is-demo': demoMode }">
+            <span class="nav-status-dot" aria-hidden="true"></span>
+            <span>{{ demoMode ? 'Static Demo' : 'Ready' }}</span>
+          </span>
+        </nav>
       </div>
-    </nav>
+    </header>
 
-    <div class="main-content" :style="s.mainContent">
-      <!-- Hero Section -->
-      <section class="hero-section" :style="s.heroSection">
-        <div class="hero-left" :style="s.heroLeft">
-          <div class="tag-row" :style="s.tagRow">
-            <span class="orange-tag" :style="s.orangeTag">AI Scenario Simulation</span>
-            <span class="version-text" :style="s.versionText">/ v0.2.0</span>
+    <main class="main-content">
+      <!-- Compact Editorial Hero Band -->
+      <section class="hero-section">
+        <div class="hero-left">
+          <div class="tag-row">
+            <span class="orange-tag">
+              <span class="tag-dot" aria-hidden="true"></span>
+              AI Scenario Simulation
+            </span>
+            <span class="version-text">Local-first · Auditable evidence</span>
           </div>
 
-          <h1 class="main-title" :style="s.mainTitle">
-            Explore a scenario.<br>
-            <span class="gradient-text" :style="s.gradientText">Start with your sources.</span>
+          <h1 class="main-title">
+            Explore how people respond.<br />
+            <span class="gradient-text">Start with your sources.</span>
           </h1>
 
-          <div class="hero-desc" :style="s.heroDesc">
-            <p :style="s.heroDescP">
-              <span :style="s.highlightBold">CrowdLens</span> turns documents into a simulated world of <span :style="s.highlightOrange">autonomous AI agents</span>. Explore different perspectives, change scenario assumptions, and examine how conversations and reactions unfold.
+          <div class="hero-desc">
+            <p>
+              A dress rehearsal for big decisions — <span class="highlight-bold">CrowdLens</span> turns internal documents or web links into a simulated world of <span class="highlight-orange">graph-grounded AI stakeholders</span>.
             </p>
-
           </div>
-
-
         </div>
 
-        <div class="hero-right" :style="s.heroRight">
-          <div class="logo-container" :style="s.logoContainer">
-            <img src="/crowdlens-mark.svg" alt="CrowdLens: a lens framing a crowd" :style="s.heroLogo" />
+        <div class="hero-right">
+          <div class="logo-container">
+            <div class="hero-emblem-tile" aria-label="CrowdLens optical prism emblem">
+              <span class="reticle reticle-tl" aria-hidden="true"></span>
+              <span class="reticle reticle-tr" aria-hidden="true"></span>
+              <span class="reticle reticle-bl" aria-hidden="true"></span>
+              <span class="reticle reticle-br" aria-hidden="true"></span>
+              <svg
+                class="hero-emblem-svg"
+                viewBox="0 0 64 64"
+                fill="none"
+                role="img"
+                aria-label="CrowdLens: intersecting optical lenses framing a vermilion focal prism and three perspective nodes"
+              >
+                <path
+                  d="M 32.00 19.04 C 38.68 21.89 43.99 27.20 46.84 33.88 C 43.99 40.56 38.68 45.87 32.00 48.72 C 25.32 45.87 20.01 40.56 17.16 33.88 C 20.01 27.20 25.32 21.89 32.00 19.04 Z"
+                  fill="#FF4500"
+                />
+                <path
+                  d="M 15.38 17.38 C 24.64 15.56 34.19 18.47 40.86 25.14 C 47.53 31.81 50.44 41.36 48.62 50.62 C 39.36 52.44 29.81 49.53 23.14 42.86 C 16.47 36.19 13.56 26.64 15.38 17.38 Z"
+                  stroke="#F8F8F6"
+                  stroke-width="3.6"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M 48.62 17.38 C 50.44 26.64 47.53 36.19 40.86 42.86 C 34.19 49.53 24.64 52.44 15.38 50.62 C 13.56 41.36 16.47 31.81 23.14 25.14 C 29.81 18.47 39.36 15.56 48.62 17.38 Z"
+                  stroke="#F8F8F6"
+                  stroke-width="3.6"
+                  stroke-linejoin="round"
+                />
+                <circle cx="32" cy="9.8" r="3.4" fill="#F8F8F6" />
+                <circle cx="9.8" cy="38.2" r="3.4" fill="#F8F8F6" />
+                <circle cx="54.2" cy="38.2" r="3.4" fill="#F8F8F6" />
+              </svg>
+            </div>
           </div>
-          <button aria-label="Scroll to simulation setup" :style="s.scrollDownBtn" @click="scrollToBottom">↓</button>
+          <button
+            type="button"
+            class="scroll-down-btn"
+            aria-label="Scroll to simulation setup"
+            @click="scrollToBottom"
+          >
+            ↓
+          </button>
         </div>
       </section>
 
-      <!-- Dashboard: Two-Column Layout -->
-      <section id="scenario-setup" class="dashboard-section" :style="s.dashboardSection">
-        <!-- Left Column: Status & Steps -->
-        <div class="left-panel" :style="s.leftPanel">
-          <div class="panel-header" :style="s.panelHeader">
-            <span :style="s.statusDot">■</span> System Status
+      <!-- Two-Column Swiss Optical Setup Workbench -->
+      <section id="scenario-setup" class="dashboard-section">
+        <!-- Left Rail (5 cols): Readiness, Capabilities, Workflow Sequence -->
+        <div class="left-panel">
+          <div class="panel-header">
+            <span class="status-dot" aria-hidden="true">■</span>
+            <span>System Status</span>
           </div>
 
           <SystemReadiness />
-          <p class="section-desc" :style="s.sectionDesc">
-            Upload documents to start exploring a scenario. Simulated reactions help you examine possibilities; they are not verified forecasts.
+
+          <p class="section-desc">
+            Upload documents or web links to explore a scenario. Simulated reactions stress-test possibilities; they are not verified forecasts.
           </p>
 
-          <div class="metrics-row" :style="s.metricsRow">
-            <div class="metric-card" :style="s.metricCard">
-              <div class="metric-value" :style="s.metricValue">Local</div>
-              <div class="metric-label" :style="s.metricLabel">Runs on your hardware</div>
+          <div class="metrics-row">
+            <div class="metric-card">
+              <div class="metric-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <rect x="9" y="9" width="6" height="6" />
+                  <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+                </svg>
+              </div>
+              <div class="metric-value">Local First</div>
+              <div class="metric-label">Runs on your hardware</div>
             </div>
-            <div class="metric-card" :style="s.metricCard">
-              <div class="metric-value" :style="s.metricValue">Flexible</div>
-              <div class="metric-label" :style="s.metricLabel">Choose local or hosted AI</div>
+            <div class="metric-card">
+              <div class="metric-icon-box metric-icon-accent" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3" />
+                  <circle cx="5" cy="6" r="2" />
+                  <circle cx="19" cy="6" r="2" />
+                  <circle cx="5" cy="18" r="2" />
+                  <circle cx="19" cy="18" r="2" />
+                  <path d="M6.7 7.4L9.8 10.2M17.3 7.4L14.2 10.2M6.7 16.6L9.8 13.8M17.3 16.6L14.2 13.8" />
+                </svg>
+              </div>
+              <div class="metric-value">Any Model</div>
+              <div class="metric-label">Local Ollama or hosted APIs</div>
             </div>
           </div>
 
-          <div class="steps-container" :style="s.stepsContainer">
-            <div class="steps-header" :style="s.stepsHeader">
-               <span :style="s.diamondIcon">◇</span> Workflow Sequence
+          <div class="steps-container">
+            <div class="steps-header">
+              <span class="diamond-icon" aria-hidden="true">◇</span>
+              <span>Workflow Sequence</span>
             </div>
-            <div :style="s.workflowList">
-              <div v-for="(step, i) in steps" :key="i" :style="s.workflowItem">
-                <span :style="s.stepNum">{{ step.num }}</span>
-                <div :style="s.stepInfo">
-                  <div :style="s.stepTitle">{{ step.title }}</div>
-                  <div :style="s.stepDesc">{{ step.desc }}</div>
+            <div class="workflow-list">
+              <div
+                v-for="(step, i) in steps"
+                :key="step.num"
+                class="workflow-item"
+                :class="{ 'is-active': i === 0 }"
+              >
+                <span class="step-num">{{ step.num }}</span>
+                <div class="step-info">
+                  <div class="step-title">{{ step.title }}</div>
+                  <div class="step-desc">{{ step.desc }}</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Right Column: Interactive Console -->
-        <div class="right-panel" :style="s.rightPanel">
-          <div v-if="demoMode" class="console-box" :style="s.consoleBox">
-            <div :style="s.consoleSection">
-              <div class="console-header" :style="s.consoleHeader">
+        <!-- Right Studio Card (7 cols): Interactive Setup Console -->
+        <div class="right-panel">
+          <div v-if="demoMode" class="console-box demo-console-box">
+            <div class="console-section">
+              <div class="console-header">
                 <span>INTERACTIVE STATIC DEMO</span>
-                <span>0 LLM CALLS · 100% FICTIONAL</span>
+                <span class="console-meta">0 LLM CALLS · 100% FICTIONAL</span>
               </div>
-              <h2 :style="{ fontSize: '1.35rem', fontWeight: '600', marginBottom: '10px', color: '#000' }">
+              <h2 class="demo-title">
                 Project Atlas — $49/mo Pro Tier Pricing Change
               </h2>
-              <p :style="{ color: '#444', lineHeight: '1.6', marginBottom: '16px', fontSize: '0.95rem' }">
+              <p class="demo-desc">
                 Explore CrowdLens&apos;s real 5-step workbench preloaded with 3 fictional source documents, 10 knowledge-graph entities, 6 graph-grounded stakeholder personas, 4 simulated rounds, and both Evidence-Only and 5-Seed Forecast reports.
               </p>
-              <div :style="{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '18px' }">
-                <div v-for="doc in demoDocs" :key="doc" :style="s.fileItem">
-                  <span>📄</span>
-                  <span :style="s.fileName">{{ doc }}</span>
+              <div class="demo-doc-list">
+                <div v-for="doc in demoDocs" :key="doc" class="file-item">
+                  <span class="file-chip-icon" aria-hidden="true">DOC</span>
+                  <span class="file-name">{{ doc }}</span>
                 </div>
               </div>
-              <button class="start-scenario" :style="s.startEngineBtn" @click="openDemoStep('/process/' + DEMO_IDS.projectId)">
+              <button
+                type="button"
+                class="start-scenario start-engine-btn"
+                @click="openDemoStep('/process/' + DEMO_IDS.projectId)"
+              >
                 <span>Launch 5-Step Interactive Demo</span>
-                <span>→</span>
+                <span aria-hidden="true">→</span>
               </button>
-              <div :style="{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '14px' }">
+              <div class="demo-quick-links">
                 <button type="button" class="source-picker" @click="openDemoEvidenceProposal">
                   Inspect Section 1 Evidence Diff &amp; Sources
                 </button>
@@ -126,47 +217,86 @@
                   Try Cross-Model Diff (Venice vs. MiniMax)
                 </button>
               </div>
-              <p :style="{ marginTop: '16px', fontSize: '0.82rem', color: '#555', lineHeight: '1.5' }">
-                Uploading your own documents and running live simulations requires a local install with Ollama or your own API key. All edits in this demo (such as saving a human claim review or accepting a revision) stay in your browser session only.
+              <p class="demo-footnote">
+                Uploading your own documents and running live simulations requires a local install with Ollama or your own API key. All edits in this demo stay in your browser session only.
               </p>
             </div>
           </div>
-          <div v-else class="console-box" :style="s.consoleBox">
-            <div :style="s.consoleSection">
-              <div class="console-header" :style="s.consoleHeader">
-                <span>1 / Upload documents</span>
-                <span>Supported: PDF, MD, MARKDOWN, TXT</span>
+
+          <div v-else class="console-box">
+            <!-- 01 / Sources -->
+            <div class="console-section">
+              <div class="console-header">
+                <span class="console-step-label">01 / Sources</span>
+                <span class="console-meta">PDF, MD, MARKDOWN, TXT</span>
               </div>
+
               <div
                 class="upload-zone"
-                :style="s.uploadZone"
+                :class="{ 'is-drag-over': isDragOver, 'has-files': files.length > 0 }"
                 @dragover.prevent="handleDragOver"
                 @dragleave.prevent="handleDragLeave"
                 @drop.prevent="handleDrop"
                 @click="triggerFileInput"
               >
-                <input ref="fileInput" type="file" multiple accept=".pdf,.md,.markdown,.txt" @change="handleFileSelect" style="display: none" :disabled="loading" />
-                <div v-if="files.length === 0" :style="s.uploadPlaceholder">
-                  <div :style="s.uploadIcon">↑</div>
-                  <div :style="s.uploadTitle">Drag & drop files here</div>
-                  <div :style="s.uploadHint">or click to browse</div>
+                <input
+                  ref="fileInput"
+                  type="file"
+                  multiple
+                  accept=".pdf,.md,.markdown,.txt"
+                  style="display: none"
+                  :disabled="loading"
+                  @change="handleFileSelect"
+                />
+                <div v-if="files.length === 0" class="upload-placeholder">
+                  <div class="upload-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                  </div>
+                  <div class="upload-title">Drag and drop source documents here</div>
+                  <div class="upload-hint">or click to browse local files</div>
                 </div>
-                <div v-else :style="s.fileList">
-                  <div v-for="(file, index) in files" :key="index" :style="s.fileItem">
-                    <span>📄</span>
-                    <span :style="s.fileName">{{ file.name }}</span>
-                    <button @click.stop="removeFile(index)" @keydown.stop :aria-label="`Remove ${file.name}`" :style="s.removeBtn">×</button>
+                <div v-else class="file-list">
+                  <div v-for="(file, index) in files" :key="index" class="file-item">
+                    <span class="file-chip-icon" aria-hidden="true">{{ fileExtBadge(file.name) }}</span>
+                    <span class="file-name">{{ file.name }}</span>
+                    <button
+                      type="button"
+                      class="remove-btn"
+                      :aria-label="`Remove ${file.name}`"
+                      @click.stop="removeFile(index)"
+                      @keydown.stop
+                    >
+                      ×
+                    </button>
                   </div>
                 </div>
               </div>
-              <button class="source-picker" aria-label="Choose source files" :disabled="loading" @click="triggerFileInput">Choose source files</button>
 
-              <div :style="{ marginTop: '12px' }">
-                <div :style="s.urlLabel">or paste website link(s) — one per line</div>
+              <div class="source-picker-row">
+                <button
+                  type="button"
+                  class="source-picker"
+                  aria-label="Choose source files"
+                  :disabled="loading"
+                  @click="triggerFileInput"
+                >
+                  Choose source files
+                </button>
+              </div>
+
+              <div class="url-input-group">
+                <label class="url-label" for="home-source-urls">
+                  or paste website link(s) — one per line
+                </label>
                 <textarea
-                  aria-label="Website links"
+                  id="home-source-urls"
                   v-model="urlText"
-                  :style="s.urlInput"
+                  class="url-input"
+                  aria-label="Website links"
                   placeholder="https://example.com/article"
                   rows="2"
                   :disabled="loading"
@@ -174,27 +304,57 @@
               </div>
             </div>
 
-            <div :style="s.consoleDivider"></div>
+            <div class="console-divider"></div>
 
-            <div :style="s.consoleSection">
-              <div class="console-header" :style="s.consoleHeader">
-                <span>2 / Describe scenario</span>
+            <!-- 02 / Describe scenario -->
+            <div class="console-section">
+              <div class="console-header">
+                <span class="console-step-label">02 / Describe scenario</span>
+                <span class="console-meta">Prompt &amp; framing</span>
               </div>
-              <div :style="s.inputWrapper">
-                <textarea aria-label="Simulation prompt" v-model="formData.simulationRequirement" :style="s.codeInput" placeholder="Describe the scenario and reactions you want to explore" rows="6" :disabled="loading"></textarea>
-                <div :style="s.modelBadge">Local or hosted AI · Graph memory</div>
+              <div class="input-wrapper">
+                <textarea
+                  v-model="formData.simulationRequirement"
+                  class="code-input"
+                  aria-label="Simulation prompt"
+                  placeholder="Describe the decision, policy change, or product launch you want stakeholders to stress-test..."
+                  rows="5"
+                  :disabled="loading"
+                ></textarea>
+                <div class="model-badge">
+                  <span class="model-badge-dot" aria-hidden="true"></span>
+                  <span>Local or hosted AI · Graph memory</span>
+                </div>
               </div>
             </div>
 
-            <div :style="s.btnSection">
-              <h2 class="setup-heading">3 / Authorize and start</h2>
-              <WorkflowControls authorize :input-description="authorizationInput" :input-fingerprint="inputFingerprint" :estimate-context="estimateContext" @authorized="workflowId = $event" />
-              <p v-if="error" class="setup-error" role="alert" :style="{ color: '#B91C1C', fontSize: '0.85rem', margin: '8px 0' }">{{ error }}</p>
+            <div class="console-divider"></div>
+
+            <!-- 03 / Authorize and start -->
+            <div class="console-section btn-section">
+              <div class="console-header console-header-tight">
+                <h2 class="setup-heading">03 / Authorize and start</h2>
+                <span class="console-meta">Guardrails</span>
+              </div>
+              <WorkflowControls
+                authorize
+                :input-description="authorizationInput"
+                :input-fingerprint="inputFingerprint"
+                :estimate-context="estimateContext"
+                @authorized="workflowId = $event"
+              />
+              <p v-if="error" class="setup-error" role="alert">{{ error }}</p>
               <p id="start-help" class="setup-help" role="status">{{ startHelp }}</p>
-              <button class="start-scenario" aria-describedby="start-help" :style="s.startEngineBtn" @click="startSimulation" :disabled="!canSubmit || loading">
+              <button
+                type="button"
+                class="start-scenario start-engine-btn"
+                aria-describedby="start-help"
+                :disabled="!canSubmit || loading"
+                @click="startSimulation"
+              >
                 <span v-if="!loading">Explore Scenario</span>
                 <span v-else>Initializing...</span>
-                <span>→</span>
+                <span class="cta-arrow" aria-hidden="true">→</span>
               </button>
             </div>
           </div>
@@ -202,17 +362,18 @@
       </section>
 
       <HistoryDatabase />
-    </div>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import BrandMark from '../components/BrandMark.vue'
 import WorkflowControls from '../components/WorkflowControls.vue'
 import SystemReadiness from '../components/SystemReadiness.vue'
-import { workflowInputFingerprint } from '../utils/workflowInput'
-import { useRouter } from 'vue-router'
 import HistoryDatabase from '../components/HistoryDatabase.vue'
+import { workflowInputFingerprint } from '../utils/workflowInput'
 import { DEMO_IDS, isDemoMode } from '../demo/demoConfig'
 
 const demoMode = isDemoMode(import.meta.env)
@@ -222,83 +383,12 @@ const demoDocs = [
   'community-forum-digest.md (fictional)',
 ]
 
-const mono = 'JetBrains Mono, monospace'
-const sans = 'Space Grotesk, Noto Sans SC, system-ui, sans-serif'
-
-const s = reactive({
-  navbar: { height: '60px', background: '#000', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 40px' },
-  navBrand: { fontFamily: mono, fontWeight: '800', letterSpacing: '1px', fontSize: '1.2rem' },
-  navLinks: { display: 'flex', alignItems: 'center', gap: '24px' },
-  githubLink: { color: '#fff', textDecoration: 'none', fontFamily: mono, fontSize: '0.9rem', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '8px' },
-  mainContent: { maxWidth: '1400px', margin: '0 auto', padding: '32px 40px' },
-  heroSection: { display: 'flex', justifyContent: 'space-between', marginBottom: '32px', position: 'relative' },
-  heroLeft: { flex: '1', paddingRight: '60px' },
-  tagRow: { display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '25px', fontFamily: mono, fontSize: '0.8rem' },
-  orangeTag: { background: '#C73500', color: '#fff', padding: '4px 10px', fontWeight: '700', letterSpacing: '1px', fontSize: '0.75rem' },
-  versionText: { color: '#656565', fontWeight: '500', letterSpacing: '0.5px' },
-  mainTitle: { fontSize: 'clamp(2rem, 3.5vw, 3.2rem)', lineHeight: '1.2', fontWeight: '500', margin: '0 0 18px 0', letterSpacing: '-2px', color: '#000' },
-  gradientText: { background: 'linear-gradient(90deg, #000 0%, #444 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', display: 'inline-block' },
-  heroDesc: { fontSize: '1.05rem', lineHeight: '1.8', color: '#666', maxWidth: '640px', marginBottom: '0', fontWeight: '400', textAlign: 'left' },
-  heroDescP: { marginBottom: '0' },
-  highlightBold: { color: '#000', fontWeight: '700' },
-  highlightOrange: { color: '#C73500', fontWeight: '700', fontFamily: mono },
-  highlightCode: { background: 'rgba(0,0,0,0.05)', padding: '2px 6px', borderRadius: '2px', fontFamily: mono, fontSize: '0.9em', color: '#000', fontWeight: '600' },
-  sloganText: { fontSize: '1.2rem', fontWeight: '520', color: '#000', letterSpacing: '1px', borderLeft: '3px solid #FF4500', paddingLeft: '15px', marginTop: '20px' },
-  blinkingCursor: { color: '#FF4500', fontWeight: '700' },
-  decorationSquare: { width: '16px', height: '16px', background: '#FF4500' },
-  heroRight: { flex: '0 0 160px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-end' },
-  logoContainer: { width: '100%', display: 'flex', justifyContent: 'flex-end', paddingRight: '0' },
-  heroLogo: { maxWidth: '140px', width: '100%' },
-  scrollDownBtn: { width: '40px', height: '40px', border: '1px solid #E5E5E5', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#FF4500', fontSize: '1.2rem' },
-  dashboardSection: { display: 'flex', gap: '32px', borderTop: '1px solid #E5E5E5', paddingTop: '24px', alignItems: 'flex-start' },
-  leftPanel: { flex: '0.8', display: 'flex', flexDirection: 'column' },
-  panelHeader: { fontFamily: mono, fontSize: '0.8rem', color: '#656565', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px' },
-  statusDot: { color: '#FF4500', fontSize: '0.8rem' },
-  sectionTitle: { fontSize: '2rem', fontWeight: '520', margin: '0 0 15px 0' },
-  sectionDesc: { color: '#666', marginBottom: '25px', lineHeight: '1.6' },
-  metricsRow: { display: 'flex', gap: '20px', marginBottom: '15px' },
-  metricCard: { border: '1px solid #E5E5E5', padding: '20px 30px', minWidth: '150px' },
-  metricValue: { fontFamily: mono, fontSize: '1.8rem', fontWeight: '520', marginBottom: '5px' },
-  metricLabel: { fontSize: '0.85rem', color: '#656565' },
-  stepsContainer: { border: '1px solid #E5E5E5', padding: '30px', position: 'relative' },
-  stepsHeader: { fontFamily: mono, fontSize: '0.8rem', color: '#656565', marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '8px' },
-  diamondIcon: { fontSize: '1.2rem', lineHeight: '1' },
-  workflowList: { display: 'flex', flexDirection: 'column', gap: '20px' },
-  workflowItem: { display: 'flex', alignItems: 'flex-start', gap: '20px' },
-  stepNum: { fontFamily: mono, fontWeight: '700', color: '#000', opacity: '0.65' },
-  stepInfo: { flex: '1' },
-  stepTitle: { fontWeight: '520', fontSize: '1rem', marginBottom: '4px' },
-  stepDesc: { fontSize: '0.85rem', color: '#666' },
-  rightPanel: { flex: '1.2', display: 'flex', flexDirection: 'column' },
-  consoleBox: { border: '1px solid #CCC', padding: '8px' },
-  consoleSection: { padding: '20px' },
-  consoleHeader: { display: 'flex', justifyContent: 'space-between', marginBottom: '15px', fontFamily: mono, fontSize: '0.75rem', color: '#666' },
-  uploadZone: { border: '1px dashed #CCC', height: '140px', overflowY: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: '#FAFAFA' },
-  uploadPlaceholder: { textAlign: 'center' },
-  uploadIcon: { width: '40px', height: '40px', border: '1px solid #DDD', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 15px', color: '#656565' },
-  uploadTitle: { fontWeight: '500', fontSize: '0.9rem', marginBottom: '5px' },
-  uploadHint: { fontFamily: mono, fontSize: '0.75rem', color: '#656565' },
-  fileList: { width: '100%', padding: '15px', display: 'flex', flexDirection: 'column', gap: '10px' },
-  fileItem: { display: 'flex', alignItems: 'center', background: '#fff', padding: '8px 12px', border: '1px solid #EEE', fontFamily: mono, fontSize: '0.85rem' },
-  fileName: { flex: '1', margin: '0 10px' },
-  removeBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', color: '#656565' },
-  urlLabel: { fontFamily: mono, fontSize: '0.72rem', color: '#656565', marginBottom: '6px' },
-  urlInput: { width: '100%', border: '1px solid #DDD', background: '#FAFAFA', padding: '10px 12px', fontFamily: mono, fontSize: '0.82rem', lineHeight: '1.5', resize: 'vertical', outline: 'none', boxSizing: 'border-box' },
-  consoleDivider: { display: 'flex', alignItems: 'center', margin: '10px 0', borderTop: '1px solid #EEE' },
-  consoleDividerText: { padding: '0 15px', fontFamily: mono, fontSize: '0.7rem', color: '#656565', letterSpacing: '1px' },
-  inputWrapper: { position: 'relative', border: '1px solid #DDD', background: '#FAFAFA' },
-  codeInput: { width: '100%', border: 'none', background: 'transparent', padding: '20px', fontFamily: mono, fontSize: '0.9rem', lineHeight: '1.6', resize: 'vertical', outline: 'none', minHeight: '150px' },
-  modelBadge: { position: 'absolute', bottom: '10px', right: '15px', fontFamily: mono, fontSize: '0.7rem', color: '#656565' },
-  btnSection: { padding: '0 20px 20px' },
-  startEngineBtn: { width: '100%', background: '#000', color: '#fff', border: 'none', padding: '20px', fontFamily: mono, fontWeight: '700', fontSize: '1.1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', letterSpacing: '1px' },
-})
-
 const steps = [
-  { num: '01', title: 'Connect your sources', desc: 'Organize people, topics, and relationships from your documents.' },
-  { num: '02', title: 'Set up participants', desc: 'Create simulated participants and choose scenario settings.' },
-  { num: '03', title: 'Explore reactions', desc: 'Watch simulated conversations and responses unfold.' },
-  { num: '04', title: 'Review the report', desc: 'Examine the scenario analysis and check its supporting evidence.' },
-  { num: '05', title: 'Ask follow-up questions', desc: 'Discuss results with simulated participants or the report assistant.' },
+  { num: '01', title: 'Connect your sources', desc: 'Organize people, topics, and relationships from your documents or links.' },
+  { num: '02', title: 'Set up participants', desc: 'Create graph-grounded stakeholder personas and scenario settings.' },
+  { num: '03', title: 'Explore reactions', desc: 'Watch multi-round conversations and responses unfold live.' },
+  { num: '04', title: 'Review the report & Model Diff', desc: 'Audit grounded evidence, consensus, and cross-model shifts.' },
+  { num: '05', title: 'Ask follow-up questions', desc: 'Interrogate simulated participants or the report assistant.' },
 ]
 
 const router = useRouter()
@@ -310,6 +400,7 @@ const loading = ref(false)
 const workflowId = ref(null)
 const inputFingerprint = ref('')
 let inputGeneration = 0
+
 const truncateAtWordBoundary = (text, maxLength = 500) => {
   if (!text || text.length <= maxLength) return text
   const cut = text.slice(0, maxLength - 1)
@@ -317,31 +408,50 @@ const truncateAtWordBoundary = (text, maxLength = 500) => {
   const clean = (lastSpace > Math.floor(maxLength * 0.6) ? cut.slice(0, lastSpace) : cut).replace(/[.,;:!?\s]+$/, '')
   return `${clean}…`
 }
-const authorizationInput = computed(() => formData.value.simulationRequirement.trim() && (files.value.length || parsedUrls.value.length)
-  ? truncateAtWordBoundary(`${[...files.value.map(f => `${f.name} (${f.size} bytes)`), ...parsedUrls.value].join(', ')}; ${formData.value.simulationRequirement.trim()}`, 500) : '')
-const error = ref('')
-const isDragOver = ref(false)
-const fileInput = ref(null)
+
+const fileExtBadge = (filename) => {
+  const name = String(filename || '')
+  const idx = name.lastIndexOf('.')
+  return idx >= 0 ? name.slice(idx + 1).toUpperCase().slice(0, 4) : 'FILE'
+}
 
 const parsedUrls = computed(() =>
   urlText.value.split(/[\s,]+/).map(u => u.trim()).filter(Boolean)
 )
+
+const authorizationInput = computed(() =>
+  formData.value.simulationRequirement.trim() && (files.value.length || parsedUrls.value.length)
+    ? truncateAtWordBoundary(
+      `${[...files.value.map(f => `${f.name} (${f.size} bytes)`), ...parsedUrls.value].join(', ')}; ${formData.value.simulationRequirement.trim()}`,
+      500
+    )
+    : ''
+)
+
+const error = ref('')
+const isDragOver = ref(false)
+const fileInput = ref(null)
+
 const estimateContext = computed(() => ({
-  file_bytes: files.value.reduce((s, f) => s + (f.size || 0), 0),
+  file_bytes: files.value.reduce((total, f) => total + (f.size || 0), 0),
   file_count: files.value.length,
   url_count: parsedUrls.value.length,
 }))
+
 watch([files, () => formData.value.simulationRequirement, parsedUrls], async () => {
   const token = ++inputGeneration
-  workflowId.value = null; inputFingerprint.value = ''
+  workflowId.value = null
+  inputFingerprint.value = ''
   try {
     const value = await workflowInputFingerprint(files.value, formData.value.simulationRequirement, parsedUrls.value)
     if (token === inputGeneration) {
       inputFingerprint.value = value
       if (error.value.startsWith('Could not fingerprint')) error.value = ''
     }
-  } catch (exc) { if (token === inputGeneration) error.value = 'Could not fingerprint this input: ' + exc.message }
-}, { deep:true })
+  } catch (exc) {
+    if (token === inputGeneration) error.value = 'Could not fingerprint this input: ' + exc.message
+  }
+}, { deep: true })
 
 const canSubmit = computed(() => {
   return !!workflowId.value && formData.value.simulationRequirement.trim() !== '' &&
@@ -355,10 +465,11 @@ const startHelp = computed(() => {
   if (!workflowId.value) return 'Authorize this workflow in step 3 before starting.'
   return 'Your sources and scenario are authorized. Ready to start.'
 })
+
 const triggerFileInput = () => { if (!loading.value) fileInput.value?.click() }
 const handleFileSelect = (event) => { addFiles(Array.from(event.target.files)) }
-const handleDragOver = (e) => { isDragOver.value = true }
-const handleDragLeave = (e) => { isDragOver.value = false }
+const handleDragOver = () => { isDragOver.value = true }
+const handleDragLeave = () => { isDragOver.value = false }
 const handleDrop = (e) => { isDragOver.value = false; addFiles(Array.from(e.dataTransfer.files)) }
 
 const addFiles = (newFiles) => {
@@ -378,6 +489,7 @@ const openDemoStep = (path) => {
   window.scrollTo(0, 0)
   router.push(path)
 }
+
 const openDemoEvidenceProposal = () => {
   window.scrollTo(0, 0)
   router.push({
@@ -387,7 +499,9 @@ const openDemoEvidenceProposal = () => {
   })
 }
 
-const scrollToBottom = () => { document.getElementById('scenario-setup')?.scrollIntoView({ behavior: 'smooth' }) }
+const scrollToBottom = () => {
+  document.getElementById('scenario-setup')?.scrollIntoView({ behavior: 'smooth' })
+}
 
 const startSimulation = () => {
   if (!canSubmit.value || loading.value) return
@@ -397,5 +511,3 @@ const startSimulation = () => {
   })
 }
 </script>
-
-<!-- Styles loaded from Home.css via import -->

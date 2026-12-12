@@ -1,0 +1,967 @@
+/* ============================================================================
+ * CrowdLens — "Swiss Optical Studio" Unified Design System
+ * Aligned with Google Stitch screens (project 3693939833422186927)
+ * & crowdlens.site optical studio tokens.
+ * ============================================================================ */
+
+:root {
+  --cl-canvas: #FCF9F8;
+  --cl-alabaster: #F8F8F6;
+  --cl-surface: #FFFFFF;
+  --cl-surface-low: #F6F3F2;
+  --cl-surface-med: #F0EDED;
+  --cl-surface-high: #EAE7E7;
+  --cl-obsidian: #0D0E11;
+  --cl-obsidian-elevated: #1A1B20;
+  --cl-obsidian-pill: rgba(255, 255, 255, 0.08);
+  --cl-obsidian-border: rgba(255, 255, 255, 0.14);
+  --cl-ink: #1C1B1B;
+  --cl-muted: #5E5E62;
+  --cl-primary: #AD2C00;
+  --cl-vermilion: #FF4500;
+  --cl-vermilion-container: #D83900;
+  --cl-primary-tint: #FFF4EE;
+  --cl-primary-fixed: #FFDBD1;
+  --cl-outline-warm: #E7BDB2;
+  --cl-telemetry: #005DAA;
+  --cl-telemetry-tint: #D4E3FF;
+  --cl-telemetry-ink: #004785;
+  --cl-border: rgba(28, 27, 27, 0.10);
+  --cl-border-strong: rgba(28, 27, 27, 0.18);
+  --cl-shadow-studio: 0 1px 3px rgba(13, 14, 17, 0.04), 0 6px 16px rgba(13, 14, 17, 0.03);
+  --cl-shadow-elevated: 0 10px 28px rgba(13, 14, 17, 0.08);
+  --cl-font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --cl-font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --cl-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ============================================================================
+ * 1. UNIFIED OBSIDIAN TOP NAVIGATION SHELL (ALL NON-HOME VIEWS)
+ * ============================================================================ */
+#app .main-view > .app-header,
+#app .cases-view > .app-header,
+#app .case-detail > .app-header,
+#app .case-compare > .app-header,
+#app .model-compare > .compare-header,
+#app .branch-compare > .compare-header,
+#app .arena-view > .arena-header {
+  background: var(--cl-obsidian);
+  color: #F8F8F6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+#app :is(.app-header, .compare-header, .arena-header) :is(.brand, .brand-btn) {
+  color: #F8F8F6;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+#app :is(.app-header, .compare-header, .arena-header) .divider {
+  color: rgba(248, 248, 246, 0.28);
+}
+
+#app :is(.app-header, .compare-header, .arena-header) :is(.page-title, .header-title) {
+  color: #E3E2E6;
+  font-family: var(--cl-font-body);
+  font-weight: 500;
+  font-size: 0.88rem;
+}
+
+#app :is(.app-header, .compare-header, .arena-header) .sim-chip {
+  background: var(--cl-obsidian-pill);
+  border: 1px solid var(--cl-obsidian-border);
+  color: #C7C6CA;
+  font-family: var(--cl-font-mono);
+  font-size: 11px;
+  border-radius: 6px;
+}
+
+/* Obsidian Segmented View Switcher (Graph | Split | Workbench) */
+#app .main-view > .app-header .view-switcher {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+#app .main-view > .app-header .switch-btn {
+  color: #C7C6CA;
+  background: transparent;
+  border-radius: 9999px;
+  font-family: var(--cl-font-body);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 14px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#app .main-view > .app-header .switch-btn:hover:not(.active) {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#app .main-view > .app-header .switch-btn.active {
+  background: #FFFFFF;
+  color: var(--cl-obsidian);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+/* Header Step Indicator & Live Status Pill */
+#app .main-view > .app-header .workflow-step {
+  font-family: var(--cl-font-mono);
+  font-size: 12px;
+  color: #E3E2E6;
+  gap: 6px;
+}
+
+#app .main-view > .app-header .workflow-step .step-num {
+  color: #FF8A65;
+  font-weight: 600;
+  opacity: 1;
+}
+
+#app .main-view > .app-header .workflow-step .step-name {
+  color: #F3F0EF;
+  font-weight: 500;
+}
+
+#app .main-view > .app-header .step-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#app .main-view > .app-header .status-indicator {
+  background: var(--cl-obsidian-pill);
+  border: 1px solid var(--cl-obsidian-border);
+  border-radius: 9999px;
+  padding: 4px 11px;
+  font-family: var(--cl-font-mono);
+  font-size: 11px;
+  color: #F3F0EF;
+  gap: 7px;
+}
+
+#app .main-view > .app-header .status-indicator .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #9CA3AF;
+}
+
+#app .main-view > .app-header .status-indicator.processing .dot {
+  background: var(--cl-vermilion);
+  box-shadow: 0 0 0 3px rgba(255, 69, 0, 0.28);
+}
+
+#app .main-view > .app-header .status-indicator.completed .dot {
+  background: #22C55E;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.24);
+}
+
+#app .main-view > .app-header .status-indicator.error .dot {
+  background: #EF4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.26);
+}
+
+/* Header Buttons inside Dark Obsidian Bar */
+#app :is(.app-header, .compare-header, .arena-header) :is(.btn-outline, .btn-ghost, .link-btn) {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #F3F0EF;
+  border-radius: 8px;
+  font-family: var(--cl-font-body);
+  font-size: 0.81rem;
+  font-weight: 500;
+  padding: 6px 13px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#app :is(.app-header, .compare-header, .arena-header) :is(.btn-outline, .btn-ghost, .link-btn):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.30);
+  color: #FFFFFF;
+}
+
+#app :is(.app-header, .compare-header, .arena-header) :is(.btn-accent, .new-case-btn, .btn-primary) {
+  background: var(--cl-vermilion-container);
+  border: 1px solid var(--cl-vermilion-container);
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-family: var(--cl-font-body);
+  font-size: 0.81rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+#app :is(.app-header, .compare-header, .arena-header) :is(.btn-accent, .new-case-btn, .btn-primary):hover:not(:disabled) {
+  background: var(--cl-vermilion);
+  border-color: var(--cl-vermilion);
+}
+
+/* CaseDetailView has both Record Actual Outcome and + Add Version in header */
+#app .case-detail > .app-header .btn-accent {
+  background: rgba(255, 69, 0, 0.14);
+  border: 1px solid rgba(255, 138, 101, 0.48);
+  color: #FFDBD1;
+}
+
+#app .case-detail > .app-header .btn-accent:hover:not(:disabled) {
+  background: rgba(255, 69, 0, 0.26);
+  border-color: #FF8A65;
+  color: #FFFFFF;
+}
+
+/* ============================================================================
+ * 2. WARM ALABASTER ARCHITECTURAL GRID CANVAS ACROSS ALL VIEWS
+ * ============================================================================ */
+#app .main-view,
+#app .model-compare,
+#app .branch-compare,
+#app .arena-view,
+#app .cases-view,
+#app .case-detail,
+#app .case-compare {
+  background-color: var(--cl-canvas);
+  background-size: 32px 32px;
+  background-image:
+    linear-gradient(to right, rgba(28, 27, 27, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 27, 27, 0.032) 1px, transparent 1px);
+  color: var(--cl-ink);
+  font-family: var(--cl-font-body);
+}
+
+#app .main-view .panel-wrapper.left {
+  border-right: 1px solid var(--cl-border);
+}
+
+/* ============================================================================
+ * 3. GRAPH PANEL & STEPS 1–3 WORKBENCH (SWISS OPTICAL STUDIO)
+ * ============================================================================ */
+#app .graph-panel {
+  background: transparent;
+}
+
+#app .graph-panel .panel-header {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--cl-border);
+}
+
+#app .graph-panel .panel-title {
+  font-family: var(--cl-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cl-muted);
+}
+
+#app .graph-panel .tool-btn {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 8px;
+  color: var(--cl-ink);
+  box-shadow: 0 1px 2px rgba(13, 14, 17, 0.04);
+}
+
+#app .graph-panel .tool-btn:hover:not(:disabled) {
+  background: var(--cl-surface-low);
+  border-color: var(--cl-border-strong);
+}
+
+#app .graph-panel .graph-container {
+  background-color: transparent;
+  background-image: none;
+}
+
+#app .graph-panel .detail-panel,
+#app .graph-panel .graph-legend {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  box-shadow: var(--cl-shadow-elevated);
+}
+
+#app .graph-panel .forensic-focus-banner {
+  background: var(--cl-primary-tint);
+  border: 1px solid var(--cl-outline-warm);
+  border-radius: 10px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .graph-panel .forensic-focus-tag {
+  background: var(--cl-vermilion-container);
+  color: #FFFFFF;
+  border-radius: 4px;
+}
+
+/* Steps 1, 2, 3 Panels */
+#app .workbench-panel,
+#app .env-setup-panel,
+#app .simulation-panel {
+  background: transparent;
+  font-family: var(--cl-font-body);
+}
+
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel) :is(
+  .step-card,
+  .stat-card,
+  .launcher-lane,
+  .fast-track-bar,
+  .info-card,
+  .status-card,
+  .ontology-card,
+  .graph-info-card,
+  .preset-card,
+  .config-detail-panel,
+  .config-section,
+  .config-card,
+  .profiles-section,
+  .profile-card,
+  .agent-card,
+  .platform-card,
+  .auto-info-card,
+  .rounds-config-section,
+  .economy-config-section,
+  .platform-status,
+  .timeline-card,
+  .action-card,
+  .post-card,
+  .feed-card,
+  .diagnostics-card,
+  .economy-card,
+  .summary-box,
+  .radar-card,
+  .prepare-progress-card,
+  .section-card
+) {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .workbench-panel .launcher-lane.featured {
+  background: #FFFCFA;
+  border-color: var(--cl-outline-warm);
+}
+
+#app .workbench-panel .step-card.active,
+#app .env-setup-panel .step-card.active {
+  border-color: rgba(216, 57, 0, 0.34);
+  box-shadow: 0 2px 10px rgba(216, 57, 0, 0.06), var(--cl-shadow-studio);
+}
+
+#app .workbench-panel .step-num,
+#app .env-setup-panel .step-num {
+  font-family: var(--cl-font-mono);
+  color: var(--cl-vermilion-container);
+}
+
+#app .env-setup-panel .fast-track-btn.arena {
+  background: var(--cl-vermilion-container);
+  border-color: var(--cl-vermilion-container);
+  color: #FFFFFF;
+  border-radius: 8px;
+}
+
+#app .env-setup-panel .fast-track-btn.arena:hover:not(:disabled) {
+  background: var(--cl-vermilion);
+}
+
+#app .env-setup-panel .fast-track-btn.report {
+  background: var(--cl-obsidian);
+  border-color: var(--cl-obsidian);
+  color: #FFFFFF;
+  border-radius: 8px;
+}
+
+#app .env-setup-panel .prepare-env-btn {
+  background: linear-gradient(90deg, #1E1D1D 0%, #D83900 100%);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+#app .simulation-panel .control-bar {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--cl-border);
+}
+
+#app .simulation-panel .activity-accounting {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 10px;
+  margin: 12px 16px 0;
+  padding: 12px 16px;
+  color: var(--cl-muted);
+  box-shadow: var(--cl-shadow-studio);
+}
+
+/* Elevated Buttons inside Steps 1–3 */
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel) .action-btn {
+  border-radius: 8px;
+  font-family: var(--cl-font-body);
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel) :is(.action-btn.primary, .action-btn.accent) {
+  background: linear-gradient(90deg, #1E1D1D 0%, #D83900 100%);
+  border: none;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(173, 44, 0, 0.20);
+}
+
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel) :is(.action-btn.primary, .action-btn.accent):hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel) .action-btn.secondary {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border-strong);
+  color: var(--cl-ink);
+}
+
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel) .action-btn.secondary:hover:not(:disabled) {
+  background: var(--cl-surface-low);
+  border-color: var(--cl-ink);
+}
+
+/* Unified Obsidian Live Console Stream Drawers (Steps 1–4) */
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel, .report-panel) :is(.system-logs, .console-logs) {
+  background: var(--cl-obsidian);
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  color: #E3E2E6;
+}
+
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel, .report-panel) :is(.system-logs, .console-logs) .log-header {
+  background: #14151A;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #A1A6B3;
+  font-family: var(--cl-font-mono);
+}
+
+#app :is(.workbench-panel, .env-setup-panel, .simulation-panel, .report-panel) :is(.system-logs, .console-logs) .log-content {
+  font-family: var(--cl-font-mono);
+  color: #D4D4D8;
+}
+
+/* ============================================================================
+ * 4. STEP 4 GROUNDED REPORT, EVIDENCE DIFF & STEP 5 FOLLOW-UP CHAT
+ * ============================================================================ */
+#app .report-panel,
+#app .interaction-panel {
+  background: transparent;
+  font-family: var(--cl-font-body);
+}
+
+#app :is(.report-panel, .interaction-panel) .left-panel.report-style {
+  background: transparent;
+}
+
+#app :is(.report-panel, .interaction-panel) .report-content-wrapper {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 14px;
+  padding: 28px 32px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app :is(.report-panel, .interaction-panel) :is(.report-badge, .report-tag) {
+  background: var(--cl-primary-fixed);
+  color: var(--cl-primary);
+  border: 1px solid var(--cl-outline-warm);
+  border-radius: 6px;
+  font-family: var(--cl-font-mono);
+  font-weight: 600;
+}
+
+#app :is(.report-panel, .interaction-panel) .main-title {
+  font-family: var(--cl-font-display);
+  letter-spacing: -0.025em;
+  color: var(--cl-obsidian);
+}
+
+#app :is(.report-panel, .interaction-panel) :is(.subtitle-text, .sub-title) {
+  color: var(--cl-muted);
+  font-family: var(--cl-font-body);
+}
+
+#app .report-panel .forensic-graph-banner {
+  background: var(--cl-primary-tint);
+  border: 1px solid var(--cl-outline-warm);
+  border-radius: 10px;
+}
+
+#app .report-panel .revision-navigation {
+  background: var(--cl-surface-low);
+  border: 1px solid var(--cl-border);
+  border-radius: 10px;
+}
+
+/* Evidence, Claim Checks, Summary Sources & Human Review Cards */
+#app .claim-evidence {
+  background: var(--cl-canvas);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  color: var(--cl-ink);
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .claim-evidence .source {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-left: 3px solid var(--cl-telemetry);
+  border-radius: 8px;
+}
+
+#app .summary-sources {
+  background: var(--cl-canvas);
+  border: 1px solid var(--cl-border);
+  border-radius: 10px;
+}
+
+#app .summary-sources a {
+  color: var(--cl-telemetry);
+  font-weight: 500;
+}
+
+#app .current-review {
+  background: var(--cl-primary-tint);
+  border: 1px solid var(--cl-outline-warm);
+  border-radius: 12px;
+  color: #3D1808;
+}
+
+#app .current-review .passage {
+  border-left-color: var(--cl-vermilion-container);
+}
+
+#app .human-review {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border-strong);
+  border-radius: 12px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .human-review button {
+  background: var(--cl-surface-low);
+  border: 1px solid var(--cl-border-strong);
+  color: var(--cl-ink);
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+#app .human-review button:hover:not(:disabled) {
+  background: var(--cl-obsidian);
+  border-color: var(--cl-obsidian);
+  color: #FFFFFF;
+}
+
+#app :is(.report-panel, .interaction-panel) .section-number {
+  font-family: var(--cl-font-mono);
+  color: var(--cl-vermilion-container);
+  font-weight: 700;
+}
+
+#app :is(.report-panel, .interaction-panel) .section-title {
+  font-family: var(--cl-font-display);
+  color: var(--cl-ink);
+  letter-spacing: -0.015em;
+}
+
+#app .report-panel .report-download,
+#app .report-panel .report-compare-models {
+  border-radius: 8px;
+  border: 1px solid var(--cl-border-strong);
+  background: var(--cl-surface);
+  color: var(--cl-ink);
+  font-family: var(--cl-font-body);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+#app .report-panel .advanced-actions {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 10px;
+  padding: 6px 14px;
+}
+
+#app .report-panel .advanced-actions > summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cl-ink);
+  font-size: 13px;
+}
+
+#app .env-setup-panel .info-card {
+  padding: 16px 18px;
+  line-height: 1.55;
+  color: var(--cl-muted);
+  font-size: 13px;
+}
+
+#app .env-setup-panel .info-card strong,
+#app .env-setup-panel .info-card h3 {
+  color: var(--cl-ink);
+}
+
+#app .report-panel .report-download:hover:not(:disabled),
+#app .report-panel .report-compare-models:hover:not(:disabled) {
+  background: var(--cl-surface-low);
+  border-color: var(--cl-ink);
+}
+
+#app .report-panel .next-step-btn,
+#app .report-panel .action-btn.primary {
+  background: linear-gradient(90deg, #1E1D1D 0%, #D83900 100%);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+#app .report-panel .right-panel,
+#app .interaction-panel .right-panel {
+  background: rgba(252, 249, 248, 0.85);
+  border-left: 1px solid var(--cl-border);
+}
+
+/* Evidence Draft Review (Draft with sources) */
+#app .evidence-draft {
+  background: var(--cl-canvas);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+#app .evidence-draft .review-panel {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .evidence-draft .comparison article {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 10px;
+}
+
+#app .evidence-draft .comparison article:nth-child(2) {
+  background: #FFF9F6;
+  border-color: var(--cl-outline-warm);
+}
+
+#app .evidence-draft button:not(.secondary) {
+  background: var(--cl-obsidian);
+  color: #FFFFFF;
+  border: 1px solid var(--cl-obsidian);
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+#app .evidence-draft button:not(.secondary):hover:not(:disabled) {
+  background: var(--cl-vermilion-container);
+  border-color: var(--cl-vermilion-container);
+}
+
+#app .evidence-draft button.secondary {
+  background: var(--cl-surface);
+  color: var(--cl-ink);
+  border: 1px solid var(--cl-border-strong);
+  border-radius: 8px;
+}
+
+/* Step 5 Interactive Chat & Persona Interview */
+#app .interaction-panel .action-bar {
+  background: var(--cl-surface);
+  border-bottom: 1px solid var(--cl-border);
+}
+
+#app .interaction-panel .action-bar-tabs :is(.tab-btn, .mode-btn, .tab-pill) {
+  border-radius: 8px;
+  font-family: var(--cl-font-body);
+}
+
+#app .interaction-panel .action-bar-tabs :is(.active, .is-active) {
+  background: var(--cl-obsidian);
+  color: #FFFFFF;
+  border-color: var(--cl-obsidian);
+}
+
+#app .interaction-panel .action-bar-tabs .tab-pill.active .pill-icon,
+#app .interaction-panel .action-bar-tabs .tab-pill.active svg {
+  color: #FFFFFF;
+}
+
+#app .interaction-panel .report-agent-tools-card,
+#app .interaction-panel .agent-profile-card {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .interaction-panel .tools-card-avatar,
+#app .interaction-panel .profile-card-avatar {
+  background: var(--cl-obsidian);
+  color: #F8F8F6;
+  border-radius: 10px;
+  font-family: var(--cl-font-display);
+}
+
+#app .interaction-panel .message-item.user .message-bubble,
+#app .interaction-panel .chat-message.user .message-text {
+  background: var(--cl-obsidian);
+  color: #F8F8F6;
+  border-radius: 12px 12px 2px 12px;
+}
+
+#app .interaction-panel .message-item.assistant .message-bubble,
+#app .interaction-panel .chat-message.assistant .message-text {
+  background: var(--cl-surface);
+  color: var(--cl-ink);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px 12px 12px 2px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .interaction-panel :is(.chat-input-box, .input-container, .chat-input-area) {
+  background: var(--cl-surface);
+  border-top: 1px solid var(--cl-border);
+}
+
+#app .interaction-panel .chat-input {
+  background: var(--cl-canvas);
+  border: 1px solid var(--cl-border-strong);
+  border-radius: 10px;
+}
+
+#app .interaction-panel .chat-input:focus {
+  border-color: var(--cl-vermilion-container);
+  box-shadow: 0 0 0 3px var(--cl-primary-fixed);
+  outline: none;
+}
+
+#app .interaction-panel .send-btn {
+  background: var(--cl-vermilion-container);
+  color: #FFFFFF;
+  border-radius: 8px;
+}
+
+#app .interaction-panel .send-btn:hover:not(:disabled) {
+  background: var(--cl-vermilion);
+}
+
+/* ============================================================================
+ * 5. ANALYTICAL & GOVERNANCE VIEWS (MODEL DIFF, BRANCH DIFF, ARENAS, CASES)
+ * ============================================================================ */
+#app :is(.model-compare, .branch-compare, .arena-view, .cases-view, .case-detail, .case-compare) :is(
+  .picker-card,
+  .summary-card,
+  .panel-card,
+  .runner-card,
+  .ledger-card,
+  .case-card,
+  .version-card,
+  .arena-card,
+  .setup-card,
+  .result-card,
+  .card
+) {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .model-compare .runner-card {
+  border-color: var(--cl-outline-warm);
+  background: #FFFCFA;
+}
+
+#app .model-compare .run-card {
+  background: var(--cl-surface-low);
+  border: 1px solid var(--cl-border);
+  border-radius: 10px;
+}
+
+#app .model-compare .side-badge.badge-a {
+  background: var(--cl-telemetry-tint);
+  color: var(--cl-telemetry-ink);
+  border: 1px solid rgba(0, 93, 170, 0.18);
+}
+
+#app .model-compare .side-badge.badge-b {
+  background: var(--cl-primary-fixed);
+  color: var(--cl-primary);
+  border: 1px solid var(--cl-outline-warm);
+}
+
+#app .model-compare .bar-fill.fill-a {
+  background: var(--cl-telemetry);
+}
+
+#app .model-compare .bar-fill.fill-b {
+  background: var(--cl-vermilion-container);
+}
+
+#app .model-compare .pill-aligned {
+  background: var(--cl-telemetry-tint);
+  color: var(--cl-telemetry-ink);
+}
+
+#app .model-compare .pill-flipped {
+  background: var(--cl-vermilion-container);
+  color: #FFFFFF;
+}
+
+#app .model-compare .consensus-gauge {
+  border-width: 3px;
+  background: var(--cl-surface);
+  box-shadow: inset 0 0 0 6px var(--cl-surface-low);
+}
+
+#app .model-compare .btn-primary,
+#app .branch-compare .btn-primary,
+#app .arena-view .btn-primary,
+#app .cases-view .btn-primary,
+#app .case-detail .btn-primary,
+#app .case-compare .btn-primary {
+  background: var(--cl-obsidian);
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+#app :is(.model-compare, .branch-compare, .arena-view, .cases-view, .case-detail, .case-compare) .btn-primary:hover:not(:disabled) {
+  background: var(--cl-vermilion-container);
+}
+
+#app :is(.model-compare, .branch-compare, .arena-view, .cases-view, .case-detail, .case-compare) :is(input, select, textarea) {
+  border-radius: 8px;
+  border-color: rgba(28, 27, 27, 0.16);
+}
+
+#app :is(.model-compare, .branch-compare, .arena-view, .cases-view, .case-detail, .case-compare) :is(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--cl-vermilion-container);
+  box-shadow: 0 0 0 3px var(--cl-primary-fixed);
+}
+
+/* Missing Evidence Radar — Swiss Optical Studio Strip */
+#app .radar-card {
+  background: var(--cl-surface);
+  border: 1px solid var(--cl-border);
+  border-radius: 12px;
+  box-shadow: var(--cl-shadow-studio);
+}
+
+#app .radar-card .level-gaps_detected {
+  background: var(--cl-primary-fixed);
+  color: var(--cl-primary);
+  border: 1px solid var(--cl-outline-warm);
+}
+
+#app .radar-card .radar-btn {
+  background: var(--cl-surface-low);
+  border: 1px solid var(--cl-border-strong);
+  border-radius: 7px;
+  color: var(--cl-ink);
+}
+
+#app .radar-card .radar-btn:hover:not(:disabled) {
+  background: var(--cl-surface-high);
+}
+
+/* Home HistoryDatabase URL tag contrast */
+#app .home-container .history-database .file-tag.url {
+  background: var(--cl-telemetry-tint);
+  color: var(--cl-telemetry-ink);
+}
+
+/* Ensure CaseDetailView header primary CTA stays crisp Signal Vermilion over Obsidian */
+#app .case-detail > .app-header .btn-primary {
+  background: var(--cl-vermilion-container);
+  border: 1px solid var(--cl-vermilion-container);
+  color: #FFFFFF;
+}
+
+#app .case-detail > .app-header .btn-primary:hover:not(:disabled) {
+  background: var(--cl-vermilion);
+  border-color: var(--cl-vermilion);
+}
+
+/* Responsive mobile & narrow viewport polish (overrides legacy workflow.css constraints) */
+@media (max-width: 900px) {
+  #app .main-view .workbench-panel {
+    height: auto;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  /* Fix Step 3 mobile overlap where workflow.css locked main-content-area to 200px flex-basis */
+  #app .simulation-panel .main-content-area {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 240px;
+    overflow-y: visible;
+  }
+
+  #app .simulation-panel .diagnostics-panel {
+    padding: 12px 14px;
+    overflow-x: hidden;
+  }
+
+  /* Compact GraphPanel overlays on narrow viewports */
+  #app .graph-panel .graph-legend {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 8px 10px;
+    max-height: 82px;
+    overflow-y: auto;
+  }
+
+  #app .graph-panel .legend-items {
+    max-width: none;
+    gap: 5px 10px;
+  }
+
+  #app .graph-panel .edge-labels-toggle {
+    top: 52px;
+    right: 10px;
+    padding: 5px 10px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  #app .env-setup-panel .economy-controls,
+  #app .env-setup-panel .action-group.dual {
+    grid-template-columns: 1fr;
+  }
+
+  #app .branch-compare .side-badge {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+  }
+}

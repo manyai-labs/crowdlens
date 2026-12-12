@@ -32,17 +32,17 @@ import { DEMO_IDS } from '../demo/demoConfig'
 <style scoped>
 .demo-banner {
   min-height: 44px;
-  background: #111827;
-  color: #f9fafb;
-  border-bottom: 1px solid #374151;
-  padding: 6px 16px;
+  background: #16171C;
+  color: #F8F8F6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  padding: 6px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  font-family: 'JetBrains Mono', 'Space Grotesk', system-ui, sans-serif;
-  font-size: 12px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11.5px;
   z-index: 200;
 }
 
@@ -56,17 +56,17 @@ import { DEMO_IDS } from '../demo/demoConfig'
 }
 
 .demo-pill {
-  background: #c73500;
-  color: #ffffff;
+  background: #D83900;
+  color: #FFFFFF;
   font-weight: 700;
   letter-spacing: 0.06em;
-  padding: 2px 7px;
-  border-radius: 3px;
+  padding: 2px 8px;
+  border-radius: 4px;
   font-size: 10px;
 }
 
 .demo-caption {
-  color: #d1d5db;
+  color: #C7C6CA;
   font-size: 11px;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -80,31 +80,31 @@ import { DEMO_IDS } from '../demo/demoConfig'
 }
 
 .demo-link {
-  color: #e5e7eb;
+  color: #E3E2E6;
   text-decoration: none;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 4px 9px;
+  border-radius: 9999px;
   font-size: 11px;
   font-weight: 500;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .demo-link:hover {
-  background: #1f2937;
-  color: #ffffff;
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
 }
 
 .demo-link.is-active {
-  background: #ffffff;
-  color: #111827;
+  background: #FFFFFF;
+  color: #0D0E11;
   font-weight: 700;
 }
 
 .demo-install-link {
-  color: #fcd34d;
+  color: #FFB5A0;
   text-decoration: none;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
