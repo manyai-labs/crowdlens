@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc"><title id="title">CrowdLens</title><desc id="desc">Explore how people respond. AI scenario simulation.</desc><rect width="1200" height="320" rx="24" fill="#171717"/><g transform="translate(55 40)"><circle cx="110" cy="108" r="85" fill="none" stroke="#fff" stroke-width="12"/><path d="M170 170l52 52" stroke="#ff4500" stroke-width="20" stroke-linecap="round"/><g fill="#ff4500"><circle cx="110" cy="83" r="19"/><path d="M79 143v-13a31 31 0 0162 0v13z"/></g><g fill="#fff"><circle cx="62" cy="95" r="12"/><circle cx="158" cy="95" r="12"/><path d="M42 142v-9a20 20 0 0140 0v9zM138 142v-9a20 20 0 0140 0v9z"/></g></g><text x="335" y="145" fill="#fff" font-family="Arial, sans-serif" font-size="80" font-weight="700">CrowdLens</text><text x="339" y="206" fill="#ffad89" font-family="Arial, sans-serif" font-size="32">Explore how people respond.</text><text x="339" y="256" fill="#d4d4d4" font-family="Arial, sans-serif" font-size="22">AI scenario simulation</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">CrowdLens</title>
+  <desc id="desc">Explore how people respond. AI scenario simulation.</desc>
+  <rect width="1200" height="320" rx="28" fill="#0D0E11"/>
+  <rect x="12" y="12" width="1176" height="296" rx="20" fill="none" stroke="#262830" stroke-width="2"/>
+  <path d="M 165.00 116.72 C 187.13 126.23 204.77 143.87 214.28 166.00 C 204.77 188.13 187.13 205.77 165.00 215.28 C 142.87 205.77 125.23 188.13 115.72 166.00 C 125.23 143.87 142.87 126.23 165.00 116.72 Z" fill="#FF4500"/>
+  <path d="M 109.85 110.85 C 140.56 104.83 172.25 114.50 194.37 136.63 C 216.50 158.75 226.17 190.44 220.15 221.15 C 189.44 227.17 157.75 217.50 135.63 195.37 C 113.50 173.25 103.83 141.56 109.85 110.85 Z" fill="none" stroke="#F8F8F6" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M 220.15 110.85 C 226.17 141.56 216.50 173.25 194.37 195.37 C 172.25 217.50 140.56 227.17 109.85 221.15 C 103.83 190.44 113.50 158.75 135.63 136.63 C 157.75 114.50 189.44 104.83 220.15 110.85 Z" fill="none" stroke="#F8F8F6" stroke-width="11" stroke-linejoin="round"/>
+  <circle cx="165" cy="86" r="11" fill="#F8F8F6"/>
+  <circle cx="90" cy="180" r="11" fill="#F8F8F6"/>
+  <circle cx="240" cy="180" r="11" fill="#F8F8F6"/>
+  <text x="315" y="152" fill="#F8F8F6" font-family="Space Grotesk, Inter, Helvetica, Arial, sans-serif" font-size="84" font-weight="700">CrowdLens</text>
+  <text x="319" y="206" fill="#FF6B35" font-family="Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="500">Explore how people respond.</text>
+  <text x="319" y="248" fill="#9CA3AF" font-family="JetBrains Mono, monospace" font-size="18">AI SCENARIO SIMULATION · AUDITED EVIDENCE WORKBENCH</text>
+</svg>

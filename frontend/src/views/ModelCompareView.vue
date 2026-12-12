@@ -2,7 +2,7 @@
   <div class="model-compare">
     <header class="compare-header">
       <div class="header-left">
-        <button type="button" class="brand-btn" @click="router.push('/')">CrowdLens</button>
+        <button type="button" class="brand-btn" @click="router.push('/')"><BrandMark theme="light" size="sm" /></button>
         <span class="divider">/</span>
         <span class="page-title">Cross-Model Diff</span>
       </div>
@@ -498,6 +498,7 @@
 </template>
 
 <script setup>
+import BrandMark from '../components/BrandMark.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

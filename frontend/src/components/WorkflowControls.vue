@@ -474,21 +474,150 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.workflow-controls { padding: .8rem 1.2rem; border: 1px solid #bbc6d2; background: #f6f8fb; color: #1f2a36; font: 13px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
-.allowance-inputs { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; }
-.allowance-inputs label { display: grid; gap: .2rem; }
-input[type="checkbox"] { width: auto; }
-fieldset { margin-top: .6rem; border: 1px solid #bbc6d2; }
-.spend-toggle { display: block; margin-top: .8rem; }
-input { width: 9rem; padding: .3rem; }
-button { min-height: 44px; padding: .4rem .8rem; cursor: pointer; }
-button:disabled { cursor: default; opacity: .6; }
-.workflow-stop { background: #772b24; border: 1px solid #772b24; color: white; }
-.attach-existing-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
-.attach-workflow-form { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid #d4dde7; display: grid; gap: .5rem; }
-.attach-confirm { display: flex; align-items: center; gap: .45rem; font-weight: 600; }
-.runtime-estimate { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; margin: .5rem 0 .65rem; padding: .5rem .7rem; border: 1px solid #cbd5e1; border-radius: 4px; background: #eef4fa; font-size: 12.5px; }
-.runtime-estimate-summary { font-weight: 600; color: #1f2a36; }
-.runtime-estimate-tier { padding: .1rem .45rem; border-radius: 999px; background: #dce7f3; color: #254b73; font-size: 11.5px; font-weight: 600; }
-.apply-estimate-btn { min-height: 32px; padding: .25rem .6rem; font-size: 12px; background: #fff; color: #254b73; border: 1px solid #254b73; border-radius: 4px; }
+.workflow-controls {
+  padding: 16px 18px;
+  border: 1px solid rgba(28, 27, 27, 0.10);
+  border-radius: 10px;
+  background: #F6F3F2;
+  color: #1C1B1B;
+  font: 13px/1.6 'Inter', system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.allowance-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.allowance-inputs label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5E5E62;
+}
+input[type="checkbox"] {
+  width: auto;
+  accent-color: #D83900;
+}
+fieldset {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(28, 27, 27, 0.12);
+  border-radius: 8px;
+  background: #FFFFFF;
+}
+.spend-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: #46464A;
+  cursor: pointer;
+}
+input {
+  width: 8.5rem;
+  padding: 8px 10px;
+  border: 1px solid rgba(28, 27, 27, 0.16);
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #1C1B1B;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 13px;
+}
+input:focus {
+  outline: none;
+  border-color: #D83900;
+  box-shadow: 0 0 0 3px #FFDBD1;
+}
+button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(28, 27, 27, 0.16);
+  background: #FFFFFF;
+  color: #1C1B1B;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+button:hover:not(:disabled) {
+  background: #F0EDED;
+  border-color: rgba(28, 27, 27, 0.28);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.workflow-stop {
+  background: #93000A;
+  border: 1px solid #93000A;
+  color: #FFFFFF;
+}
+.workflow-stop:hover:not(:disabled) {
+  background: #7A0008;
+  border-color: #7A0008;
+}
+.attach-existing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.attach-workflow-form {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(28, 27, 27, 0.10);
+  display: grid;
+  gap: 8px;
+}
+.attach-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.runtime-estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(28, 27, 27, 0.10);
+  border-radius: 8px;
+  background: #FFFFFF;
+  font-size: 12.5px;
+}
+.runtime-estimate-summary {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 600;
+  color: #1C1B1B;
+}
+.runtime-estimate-tier {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #FFDBD1;
+  color: #AD2C00;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+.apply-estimate-btn {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  background: #FFFFFF;
+  color: #1C1B1B;
+  border: 1px solid rgba(28, 27, 27, 0.16);
+  border-radius: 7px;
+}
+.apply-estimate-btn:hover:not(:disabled) {
+  border-color: #D83900;
+  color: #AD2C00;
+  background: #FFF4EE;
+}
 </style>

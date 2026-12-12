@@ -1,8 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title desc">
-<title id="title">CrowdLens</title><desc id="desc">A lens frames three people, representing perspectives within a crowd.</desc>
-<rect width="400" height="400" rx="48" fill="#fff5ef"/>
-<circle cx="184" cy="178" r="112" fill="none" stroke="#171717" stroke-width="18"/>
-<path d="M264 258l72 72" stroke="#ff4500" stroke-width="28" stroke-linecap="round"/>
-<g fill="#ff4500"><circle cx="184" cy="146" r="24"/><path d="M146 219v-17a38 38 0 0176 0v17z"/></g>
-<g fill="#171717"><circle cx="119" cy="162" r="17"/><circle cx="249" cy="162" r="17"/><path d="M92 215v-13a27 27 0 0154 0v13zM222 215v-13a27 27 0 0154 0v13z"/></g>
+  <title id="title">CrowdLens</title>
+  <desc id="desc">Two intersecting optical lens curves framing a vermilion focal prism surrounded by three perspective nodes.</desc>
+  <rect width="400" height="400" rx="88" fill="#0D0E11"/>
+  <rect x="14" y="14" width="372" height="372" rx="76" fill="none" stroke="#262830" stroke-width="2"/>
+  <line x1="200" y1="34" x2="200" y2="50" stroke="#343742" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="200" y1="350" x2="200" y2="366" stroke="#343742" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="34" y1="210" x2="50" y2="210" stroke="#343742" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="350" y1="210" x2="366" y2="210" stroke="#343742" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M 200.00 128.95 C 236.44 144.53 265.47 173.56 281.05 210.00 C 265.47 246.44 236.44 275.47 200.00 291.05 C 163.56 275.47 134.53 246.44 118.95 210.00 C 134.53 173.56 163.56 144.53 200.00 128.95 Z" fill="#FF4500"/>
+  <path d="M 109.49 119.49 C 159.91 109.49 212.00 125.31 248.35 161.65 C 284.69 198.00 300.51 250.09 290.51 300.51 C 240.09 310.51 188.00 294.69 151.65 258.35 C 115.31 222.00 99.49 169.91 109.49 119.49 Z" fill="none" stroke="#F8F8F6" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M 290.51 119.49 C 300.51 169.91 284.69 222.00 248.35 258.35 C 212.00 294.69 159.91 310.51 109.49 300.51 C 99.49 250.09 115.31 198.00 151.65 161.65 C 188.00 125.31 240.09 109.49 290.51 119.49 Z" fill="none" stroke="#F8F8F6" stroke-width="18" stroke-linejoin="round"/>
+  <circle cx="200" cy="80" r="18" fill="#F8F8F6"/>
+  <circle cx="78" cy="232" r="18" fill="#F8F8F6"/>
+  <circle cx="322" cy="232" r="18" fill="#F8F8F6"/>
 </svg>

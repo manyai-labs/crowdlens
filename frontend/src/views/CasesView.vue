@@ -1,7 +1,7 @@
 <template>
   <div class="cases-view">
     <header class="app-header">
-      <div class="brand" @click="router.push('/')">CrowdLens</div>
+      <div class="brand" @click="router.push('/')"><BrandMark theme="light" size="sm" /></div>
       <div class="header-title">Cases</div>
       <button class="new-case-btn" @click="showCreate = true">+ New Case</button>
     </header>
@@ -143,6 +143,7 @@
 </template>
 
 <script setup>
+import BrandMark from '../components/BrandMark.vue'
 import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { listCases, createCase, getCalibrationLedger } from '../api/graph'

@@ -1,7 +1,7 @@
 <template>
   <div class="case-compare">
     <header class="app-header">
-      <div class="brand" @click="router.push('/')">CrowdLens</div>
+      <div class="brand" @click="router.push('/')"><BrandMark theme="light" size="sm" /></div>
       <button class="link-btn" @click="back">← Case</button>
       <div class="header-title">Compare predictions</div>
     </header>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import BrandMark from '../components/BrandMark.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getCase, compareCaseVersions } from '../api/graph'

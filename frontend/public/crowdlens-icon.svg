@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#171717"/><circle cx="28" cy="27" r="19" fill="none" stroke="#fff" stroke-width="4"/><path d="M42 42l12 12" stroke="#ff4500" stroke-width="6" stroke-linecap="round"/><g fill="#ff4500"><circle cx="28" cy="23" r="5"/><path d="M20 37v-3a8 8 0 0116 0v3z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CrowdLens">
+  <rect width="64" height="64" rx="16" fill="#0D0E11"/>
+  <path d="M 32.00 19.59 C 38.25 22.27 43.23 27.25 45.91 33.50 C 43.23 39.75 38.25 44.73 32.00 47.41 C 25.75 44.73 20.77 39.75 18.09 33.50 C 20.77 27.25 25.75 22.27 32.00 19.59 Z" fill="#FF4500"/>
+  <path d="M 16.44 17.94 C 25.11 16.24 34.05 18.96 40.29 25.21 C 46.54 31.45 49.26 40.39 47.56 49.06 C 38.89 50.76 29.95 48.04 23.71 41.79 C 17.46 35.55 14.74 26.61 16.44 17.94 Z" fill="none" stroke="#F8F8F6" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M 47.56 17.94 C 49.26 26.61 46.54 35.55 40.29 41.79 C 34.05 48.04 25.11 50.76 16.44 49.06 C 14.74 40.39 17.46 31.45 23.71 25.21 C 29.95 18.96 38.89 16.24 47.56 17.94 Z" fill="none" stroke="#F8F8F6" stroke-width="3.2" stroke-linejoin="round"/>
+  <circle cx="32" cy="11.2" r="3.2" fill="#F8F8F6"/>
+  <circle cx="11.5" cy="37.5" r="3.2" fill="#F8F8F6"/>
+  <circle cx="52.5" cy="37.5" r="3.2" fill="#F8F8F6"/>
+</svg>
