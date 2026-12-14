@@ -54,6 +54,12 @@ export const routes = [
     props: true,
   },
   {
+    path: '/report/:reportId/panel',
+    name: 'JudgePanel',
+    component: () => import('../views/JudgePanelView.vue'),
+    props: true,
+  },
+  {
     path: '/interaction/:reportId',
     name: 'Interaction',
     component: () => import('../views/InteractionView.vue'),

@@ -174,7 +174,14 @@ def require_resource(resource):
     if not isinstance(resource, str) or ':' not in resource:
         raise WorkspaceDenied()
     kind, identifier = resource.split(':', 1)
-    require('simulation' if kind in {'simulation-runtime', 'report-generation', 'ensemble'} else kind, identifier)
+    mapped = (
+        'simulation'
+        if kind in {'simulation-runtime', 'report-generation', 'ensemble'}
+        else 'report'
+        if kind == 'judge_panel'
+        else kind
+    )
+    require(mapped, identifier)
 
 
 def owned(kind, argument):

@@ -29,6 +29,14 @@ from ..services.slide_deck_exporter import (
     render_consensus_slide_deck_html,
     render_report_slide_deck_html,
 )
+from ..services.judge_panel_service import (
+    JudgePanelError,
+    list_judge_panel_catalog,
+    load_judge_panel,
+    resolve_judge_selection,
+    run_judge_panel,
+    save_judge_panel,
+)
 from ..services.forecasting import (
     infer_report_mode_from_forecast,
     is_qualitative_only_requirement,
@@ -1022,6 +1030,255 @@ def compare_models_brief():
     except Exception as e:
         logger.error(f"Failed to build consensus brief: {str(e)}")
         return jsonify({"success": False, "error": str(e)}), 500
+
+
+# ============== AI Judge Panel (Executive Decision Board) ==============
+
+
+@report_bp.route('/judge-panel/presets', methods=['GET'])
+def list_judge_panel_presets():
+    """Return the 6 built-in analytical judges and 6 pre-made panel presets."""
+    return jsonify({"success": True, "data": list_judge_panel_catalog()})
+
+
+@report_bp.route('/<report_id>/judge-panel', methods=['GET'])
+def get_report_judge_panel(report_id: str):
+    """Return any saved Judge Panel verdict plus active background task status for a report."""
+    report = ReportManager.get_report(report_id)
+    if not report:
+        return jsonify({"success": False, "error": f"Report does not exist: {report_id}"}), 404
+
+    panel = load_judge_panel(report_id, report=report)
+    tasks = TaskManager()
+    binding = tasks.runtime.binding(f"judge_panel:{report_id}")
+    active_task = None
+    if binding:
+        task = tasks.get_task(binding["task_id"])
+        if task:
+            active_task = {
+                "task_id": task.task_id,
+                "status": task.status.value,
+                "progress": task.progress,
+                "message": task.message,
+                "error": task.error,
+                "metadata": task.metadata,
+            }
+
+    return jsonify({
+        "success": True,
+        "data": {
+            "report_id": report_id,
+            "report_title": (report.outline.title if report.outline and report.outline.title else report_id),
+            "report_status": report.status.value,
+            "exists": panel is not None,
+            "panel": panel,
+            "active_task": active_task,
+        },
+    })
+
+
+@report_bp.route('/<report_id>/judge-panel/run', methods=['POST'])
+def run_report_judge_panel(report_id: str):
+    """Convene a 2-stage (or 3-stage with Rebuttal Round) AI Judge Panel on a completed Report."""
+    import uuid
+    from ..services.workflow_execution import WorkflowHalt, execution_scope
+
+    data = request.get_json(silent=True) or {}
+    confirmed = data.get("confirmed") is True
+    if not confirmed:
+        return jsonify({"success": False, "error": "Explicit workflow confirmation (confirmed: true) is required."}), 400
+
+    report = ReportManager.get_report(report_id)
+    if not report:
+        return jsonify({"success": False, "error": f"Report does not exist: {report_id}"}), 404
+    if report.status not in {ReportStatus.COMPLETED, ReportStatus.NEEDS_REVIEW}:
+        return jsonify({"success": False, "error": "Judge Panel requires a completed report."}), 400
+
+    preset_id = data.get("preset_id")
+    judge_ids = data.get("judge_ids")
+    enable_rebuttal = _json_bool(data.get("enable_rebuttal"), False)
+    try:
+        resolved_preset_id, selected_judges = resolve_judge_selection(preset_id=preset_id, judge_ids=judge_ids)
+    except JudgePanelError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+
+    from ..config import LOCAL_OPEN_PROVIDERS, normalize_provider_name
+
+    active_provider = normalize_provider_name(Config.LLM_DEFAULT_PROVIDER or "openai")
+    active_base_url = str(Config.LLM_BASE_URL or "").strip()
+    resolved_model = str(Config.LLM_MODEL_NAME or "").strip()
+    active_api_key = str(Config.LLM_API_KEY or "").strip()
+    if not active_api_key and active_provider in LOCAL_OPEN_PROVIDERS:
+        active_api_key = active_provider
+    if not active_base_url:
+        return jsonify({"success": False, "error": "Active LLM_BASE_URL is not configured."}), 400
+    if not resolved_model or len(resolved_model) > 200:
+        return jsonify({"success": False, "error": "No valid active LLM_MODEL_NAME configured."}), 400
+    if not active_api_key:
+        return jsonify({
+            "success": False,
+            "error": f"Active LLM API key not configured for provider '{active_provider}'.",
+        }), 400
+
+    creds = {
+        "provider": active_provider,
+        "label": active_provider,
+        "api_key": active_api_key,
+        "base_url": active_base_url,
+        "default_model": resolved_model,
+    }
+
+    min_requests = len(selected_judges) * (2 if enable_rebuttal else 1) + 1
+    default_requests = min(40, max(6, min_requests + 3))
+    try:
+        max_requests = int(data.get("max_requests") or default_requests)
+        max_seconds = int(data.get("max_seconds") or 180)
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "max_requests and max_seconds must be integers."}), 400
+    max_requests = max(min_requests, min(max_requests, 40))
+    max_seconds = max(30, min(max_seconds, 600))
+
+    request_key = str(data.get("request_key") or f"jpanel_{uuid.uuid4().hex[:12]}").strip()[:120]
+    ledger = current_app.extensions.get("workflow_ledger")
+    workflow = None
+    if ledger is not None:
+        try:
+            workflow = ledger.authorize(
+                request_key=request_key,
+                provider=creds["provider"],
+                model=resolved_model,
+                base_url=creds["base_url"],
+                input_description=(
+                    f"AI Judge Panel ({len(selected_judges)} judges, rebuttal={enable_rebuttal}) for {report_id}"
+                ),
+                max_requests=max_requests,
+                max_seconds=max_seconds,
+                confirmed=True,
+            )
+        except WorkflowHalt as halt:
+            return jsonify({"success": False, "error": halt.reason, "workflow_id": halt.workflow_id}), 409
+        except ValueError as exc:
+            return jsonify({"success": False, "error": str(exc)}), 400
+
+    task_manager = TaskManager()
+    selected_ids = [j["judge_id"] for j in selected_judges]
+    task_metadata = {
+        "report_id": report_id,
+        "preset_id": resolved_preset_id,
+        "judge_ids": selected_ids,
+        "enable_rebuttal": enable_rebuttal,
+        "provider": creds["provider"],
+        "model": resolved_model,
+    }
+    task_resources = [
+        {"key": f"judge_panel:{report_id}", "root": str(ReportManager._get_reports_dir())},
+    ]
+    try:
+        if ledger is not None and workflow is not None:
+            with execution_scope(ledger, workflow["workflow_id"], workflow["epoch"]):
+                task_id = task_manager.create_task(
+                    task_type="report_judge_panel",
+                    metadata=task_metadata,
+                    resources=task_resources,
+                )
+        else:
+            task_id = task_manager.create_task(
+                task_type="report_judge_panel",
+                metadata=task_metadata,
+                resources=task_resources,
+            )
+    except TaskBusy as exc:
+        return jsonify({"success": False, "error": str(exc)}), 409
+    except WorkflowHalt as halt:
+        return jsonify({"success": False, "error": halt.reason, "workflow_id": halt.workflow_id}), 409
+
+    def _run_panel_task():
+        try:
+            task_manager.update_task(
+                task_id,
+                status=TaskStatus.PROCESSING,
+                progress=5,
+                message=f"Convening {len(selected_ids)} judges…",
+            )
+
+            def _make_client():
+                return LLMClient(
+                    api_key=creds["api_key"],
+                    base_url=creds["base_url"],
+                    model=resolved_model,
+                    fallback=False,
+                    timeout=120,
+                )
+
+            def _progress_cb(stage, pct, msg):
+                task_manager.update_task(task_id, progress=pct, message=msg)
+
+            if ledger is not None and workflow is not None:
+                with execution_scope(ledger, workflow["workflow_id"], workflow["epoch"]):
+                    panel = run_judge_panel(
+                        report,
+                        preset_id=resolved_preset_id,
+                        judge_ids=selected_ids,
+                        enable_rebuttal=enable_rebuttal,
+                        llm_client_factory=_make_client,
+                        progress_callback=_progress_cb,
+                        provider_label=creds["label"],
+                        model_name=resolved_model,
+                    )
+                    save_judge_panel(report_id, panel)
+            else:
+                panel = run_judge_panel(
+                    report,
+                    preset_id=resolved_preset_id,
+                    judge_ids=selected_ids,
+                    enable_rebuttal=enable_rebuttal,
+                    llm_client_factory=_make_client,
+                    progress_callback=_progress_cb,
+                    provider_label=creds["label"],
+                    model_name=resolved_model,
+                )
+                save_judge_panel(report_id, panel)
+
+            task_manager.complete_task(
+                task_id,
+                {
+                    "report_id": report_id,
+                    "final_verdict": panel["chair_ruling"]["final_verdict"],
+                    "weighted_score": panel["chair_ruling"]["weighted_score"],
+                },
+            )
+        except Exception as exc:
+            logger.error("Judge Panel run for %s failed: %s", report_id, exc)
+            task_manager.fail_task(task_id, str(exc))
+
+    try:
+        if ledger is not None and workflow is not None:
+            with execution_scope(ledger, workflow["workflow_id"], workflow["epoch"]):
+                task_manager.start_task(task_id, _run_panel_task, (), name=f"jpanel-{report_id}")
+        else:
+            task_manager.start_task(task_id, _run_panel_task, (), name=f"jpanel-{report_id}")
+    except TaskBusy as exc:
+        return jsonify({"success": False, "error": str(exc)}), 409
+    except WorkflowHalt as halt:
+        return jsonify({"success": False, "error": halt.reason, "workflow_id": halt.workflow_id}), 409
+
+    return jsonify({
+        "success": True,
+        "data": {
+            "report_id": report_id,
+            "task_id": task_id,
+            "workflow_id": workflow["workflow_id"] if workflow else None,
+            "preset_id": resolved_preset_id,
+            "judge_ids": selected_ids,
+            "enable_rebuttal": enable_rebuttal,
+            "provider": creds["provider"],
+            "label": creds["label"],
+            "model": resolved_model,
+            "max_requests": max_requests,
+            "max_seconds": max_seconds,
+            "status": "pending",
+        },
+    }), 202
 
 
 @report_bp.route('/<report_id>/download', methods=['GET'])

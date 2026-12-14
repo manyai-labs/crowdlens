@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import html
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from .model_diff_service import build_consensus_brief
 
@@ -397,8 +397,8 @@ def render_consensus_slide_deck_html(diff: Dict[str, Any]) -> str:
     )
 
 
-def render_report_slide_deck_html(report: Any) -> str:
-    """Render a 5-7 slide Swiss Optical Studio Executive Deck for a single CrowdLens Report."""
+def render_report_slide_deck_html(report: Any, judge_panel: Optional[Dict[str, Any]] = None) -> str:
+    """Render a 5-8 slide Swiss Optical Studio Executive Deck for a single CrowdLens Report."""
     title = (getattr(report, "outline", None) and report.outline.title) or getattr(report, "report_id", "CrowdLens Report")
     summary = (getattr(report, "outline", None) and report.outline.summary) or ""
     requirement = getattr(report, "simulation_requirement", "") or ""
@@ -465,6 +465,43 @@ def render_report_slide_deck_html(report: Any) -> str:
             f'<h2>{_esc(getattr(sec, "title", f"Section {idx - 1}"))}</h2>'
             f'<div class="card"><ul class="clean">{bullet_html}</ul></div>'
             f'<div class="chip-row"><span class="chip blue">{ev_count} linked evidence item(s)</span></div>'
+            '</div>'
+        )
+
+    # Optional Executive Board (AI Judge Panel) Ruling Slide if a panel verdict exists
+    panel_data = judge_panel
+    if panel_data is None and getattr(report, "report_id", None):
+        try:
+            from .judge_panel_service import load_judge_panel
+
+            panel_data = load_judge_panel(str(report.report_id), report=report)
+        except Exception:
+            panel_data = None
+    if isinstance(panel_data, dict) and isinstance(panel_data.get("chair_ruling"), dict):
+        chair = panel_data["chair_ruling"]
+        tally = chair.get("vote_tally") or {}
+        tally_text = (
+            f"Go {tally.get('go', 0)} · Conditional {tally.get('conditional_go', 0)} · "
+            f"Revise {tally.get('revise', 0)} · No-Go {tally.get('no_go', 0)}"
+        )
+        judge_chips = "".join(
+            f'<span class="chip">{_esc(j.get("short_label") or j.get("name"))}: '
+            f'{_esc(j.get("final_verdict_label") or j.get("verdict_label"))} '
+            f'({_esc(j.get("final_score") if j.get("final_score") is not None else "—")}/100)</span>'
+            for j in (panel_data.get("judges") or [])[:6]
+            if isinstance(j, dict) and j.get("status") == "completed"
+        )
+        cond_items = "".join(
+            f"<li>{_esc(c)}</li>" for c in (chair.get("conditions_to_ship") or [])[:3]
+        ) or "<li>Review individual judge conditions in the CrowdLens Judge Panel view.</li>"
+        slides.append(
+            '<div class="slide-content">'
+            '<span class="eyebrow">Executive Decision Board · AI Judge Panel</span>'
+            f'<h2>{_esc(chair.get("final_verdict_label") or "Board Ruling")} · {_esc(chair.get("weighted_score", 0))}/100</h2>'
+            f'<div class="card"><p style="margin:0 0 8px;font-size:15px;line-height:1.55;">{_esc(chair.get("executive_ruling") or "")}</p>'
+            f'<p style="margin:0;font-size:13px;color:#5E5E62;"><strong>Sharpest Clash:</strong> {_esc(chair.get("sharpest_clash") or "See judge scorecards.")}</p></div>'
+            f'<div class="card"><h3>Top Conditions to Ship Safely ({_esc(tally_text)})</h3><ol class="clean">{cond_items}</ol></div>'
+            f'<div class="chip-row">{judge_chips}</div>'
             '</div>'
         )
 

@@ -44,6 +44,13 @@
               </button>
               <button
                 type="button"
+                class="report-download report-judge-panel"
+                @click="router.push({ name: 'JudgePanel', params: { reportId } })"
+              >
+                ⚖️ Judge Panel
+              </button>
+              <button
+                type="button"
                 class="report-download report-compare-models"
                 @click="router.push({ name: 'ModelCompare', query: { left: reportId } })"
               >
