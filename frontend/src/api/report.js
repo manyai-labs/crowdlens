@@ -130,10 +130,28 @@ export const runModelDiffComparison = (data) => {
 }
 
 /**
- * Build the download URL for exporting a Multi-Model Consensus Brief (.md or .html).
+ * Launch two distinct configured LLM models concurrently on the same simulation
+ * @param {Object} data - { source_report_id, targets: [{ provider, model }, { provider, model }], report_depth?, confirmed: true, max_requests?, max_seconds?, request_key? }
+ */
+export const runParallelModelComparison = (data) => {
+  const payload = { ...data, request_key: data.request_key ?? crypto.randomUUID() }
+  return service.post('/api/report/compare-models/run-parallel', payload)
+}
+
+/**
+ * Build the download URL for exporting a single-report Swiss Optical executive slide deck (.html / Print-to-PDF).
+ * @param {string} reportId
+ */
+export const getReportSlidesExportUrl = (reportId) => {
+  const base = resolveApiBaseUrl(import.meta.env)
+  return `${base}/api/report/${encodeURIComponent(reportId)}/export/slides`
+}
+
+/**
+ * Build the download URL for exporting a Multi-Model Consensus Brief (.md, .html, .slides, or .json).
  * @param {string} left
  * @param {string} right
- * @param {'md'|'html'|'json'} format
+ * @param {'md'|'html'|'slides'|'json'} format
  */
 export const getModelConsensusBriefUrl = (left, right, format = 'md') => {
   const base = resolveApiBaseUrl(import.meta.env)

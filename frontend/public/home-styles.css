@@ -1222,3 +1222,151 @@
   color: var(--cl-muted);
   line-height: 1.4;
 }
+
+/* Custom Saved Scenario Templates (Phase 5B) */
+.home-container .starter-pill-custom-wrap {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 9px;
+  border: 1px solid rgba(0, 93, 170, 0.28);
+  background: #F4F9FF;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.home-container .starter-pill-custom-wrap:hover {
+  border-color: #005DAA;
+}
+
+.home-container .starter-pill-custom-wrap.is-active {
+  border-color: var(--cl-vermilion-container);
+  box-shadow: 0 0 0 2px rgba(216, 57, 0, 0.12);
+}
+
+.home-container .starter-pill-custom {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.home-container .starter-pill-custom:hover:not(:disabled) {
+  border-color: transparent;
+  background: rgba(0, 93, 170, 0.06);
+}
+
+.home-container .starter-pill-domain-custom {
+  color: #005DAA;
+  font-weight: 700;
+}
+
+.home-container .starter-pill-delete {
+  border: none;
+  border-left: 1px solid rgba(0, 93, 170, 0.18);
+  background: transparent;
+  color: #5E5E62;
+  padding: 0 9px;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.home-container .starter-pill-delete:hover:not(:disabled) {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.home-container .console-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home-container .save-template-toggle-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 93, 170, 0.28);
+  background: #F0F6FF;
+  color: #004785;
+  font-family: var(--cl-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.home-container .save-template-toggle-btn:hover:not(:disabled) {
+  background: #D4E3FF;
+  border-color: #005DAA;
+}
+
+.home-container .save-template-toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.home-container .save-template-bar {
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(0, 93, 170, 0.22);
+  background: #F8FBFF;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-container .save-template-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(28, 27, 27, 0.16);
+  background: #FFFFFF;
+  color: var(--cl-ink);
+  font-size: 0.82rem;
+}
+
+.home-container .save-template-input:focus {
+  outline: none;
+  border-color: #005DAA;
+  box-shadow: 0 0 0 3px rgba(0, 93, 170, 0.14);
+}
+
+.home-container .save-template-confirm-btn {
+  padding: 7px 12px;
+  border-radius: 7px;
+  border: none;
+  background: var(--cl-obsidian);
+  color: #FFFFFF;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.home-container .save-template-confirm-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.home-container .save-template-cancel-btn {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(28, 27, 27, 0.16);
+  background: #FFFFFF;
+  color: var(--cl-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-container .save-template-error {
+  flex: 1 0 100%;
+  margin: 0;
+  color: #AD2C00;
+  font-size: 0.76rem;
+}

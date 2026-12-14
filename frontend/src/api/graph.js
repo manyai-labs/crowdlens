@@ -281,3 +281,47 @@ export function discoverWebSources(query, limit = 5) {
     data: { query, limit }
   })
 }
+
+/**
+ * List workspace-scoped custom saved scenario templates for Home Quick Start.
+ */
+export function listScenarioTemplates() {
+  return service({
+    url: '/api/graph/templates',
+    method: 'get'
+  })
+}
+
+/**
+ * Fetch full documents, URLs, and prompt for a saved custom scenario template.
+ * @param {string} templateId
+ */
+export function getScenarioTemplate(templateId) {
+  return service({
+    url: `/api/graph/templates/${encodeURIComponent(templateId)}`,
+    method: 'get'
+  })
+}
+
+/**
+ * Save a configured scenario (title, requirement, text docs, public URLs) as a reusable template.
+ * @param {Object} data - { title, description?, requirement, urls?, documents? }
+ */
+export function createScenarioTemplate(data) {
+  return service({
+    url: '/api/graph/templates',
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * Delete a saved custom scenario template by ID.
+ * @param {string} templateId
+ */
+export function deleteScenarioTemplate(templateId) {
+  return service({
+    url: `/api/graph/templates/${encodeURIComponent(templateId)}`,
+    method: 'delete'
+  })
+}
