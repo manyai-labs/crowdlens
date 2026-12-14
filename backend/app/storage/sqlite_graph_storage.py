@@ -880,7 +880,7 @@ class SqliteGraphStorage(GraphStorage):
                     self._extraction_cache.set(file_hash, chunk_hash, ontology_hash, extraction)
             if any(failed):
                 raise RuntimeError(
-                    f"Entity extraction failed for {sum(failed)} of {len(failed)} chunks; "
+                    f"Entity extraction failed for {sum(failed)} of {len(failed)} uncached chunks in this batch; "
                     "see the NER log for the provider error, then build again"
                 )
 
@@ -1145,6 +1145,25 @@ class SqliteGraphStorage(GraphStorage):
                         "Skipping relation %s->%s: entity not found in graph",
                         rel["source_key"],
                         rel["target_key"],
+                    )
+                    continue
+
+                existing_rel = conn.execute(
+                    """
+                    SELECT uuid, episode_ids_json
+                    FROM relations
+                    WHERE graph_id = ? AND source_uuid = ? AND target_uuid = ?
+                      AND name = ? AND fact = ?
+                    """,
+                    (graph_id, source_uuid, target_uuid, rel["name"], rel["fact"]),
+                ).fetchone()
+                if existing_rel:
+                    merged_episodes = list(dict.fromkeys(
+                        self._decode_json_list(existing_rel["episode_ids_json"]) + [rel["episode_id"]]
+                    ))
+                    conn.execute(
+                        "UPDATE relations SET episode_ids_json = ? WHERE uuid = ?",
+                        (json.dumps(merged_episodes), existing_rel["uuid"]),
                     )
                     continue
 

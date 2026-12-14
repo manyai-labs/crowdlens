@@ -160,3 +160,47 @@ it('updates chunk, overlap, and batch defaults when build_preset changes', async
     batch_size: 8
   })
 })
+
+it('keeps Card 01 Completed when ontology already exists and currentPhase resets to 0 on build error', async () => {
+  wrapper = mount(Step1GraphBuild, {
+    props: {
+      ...baseProps,
+      currentPhase: 0,
+      hasError: true,
+      projectData: {
+        project_id: 'proj_1',
+        ontology: {
+          entity_types: [{ name: 'Organization', description: 'Org' }],
+          edge_types: [{ name: 'LAUNCHES', description: 'Launches' }]
+        }
+      },
+      ontologyProgress: null,
+      buildProgress: null,
+      graphData: null
+    }
+  })
+  await flushPromises()
+
+  const firstBadge = wrapper.findAll('.step-card')[0].find('.badge')
+  expect(firstBadge.text()).toBe('Completed')
+  expect(wrapper.find('.progress-section').exists()).toBe(false)
+})
+
+it('shows Failed instead of a stuck Generating spinner when ontology fails before producing types', async () => {
+  wrapper = mount(Step1GraphBuild, {
+    props: {
+      ...baseProps,
+      currentPhase: 0,
+      hasError: true,
+      projectData: null,
+      ontologyProgress: { message: 'Uploading...' },
+      buildProgress: null,
+      graphData: null
+    }
+  })
+  await flushPromises()
+
+  const firstBadge = wrapper.findAll('.step-card')[0].find('.badge')
+  expect(firstBadge.text()).toBe('Failed')
+  expect(wrapper.find('.progress-section').exists()).toBe(false)
+})

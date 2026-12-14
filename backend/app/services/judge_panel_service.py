@@ -275,7 +275,9 @@ def resolve_judge_selection(
     if len(raw_ids) > len(BUILT_IN_JUDGES):
         raise JudgePanelError(f"Select at most {len(BUILT_IN_JUDGES)} judges.")
 
-    return clean_preset, [dict(JUDGES_BY_ID[jid]) for jid in raw_ids]
+    selected_set = set(raw_ids)
+    ordered = [dict(j) for j in BUILT_IN_JUDGES if j["judge_id"] in selected_set]
+    return clean_preset, ordered
 
 
 def _normalize_score(raw: Any, default: int = 50) -> int:
@@ -334,17 +336,27 @@ def _normalize_confidence(raw: Any) -> str:
     return "medium"
 
 
-def _clean_str_list(raw: Any, *, max_items: int = 5, max_chars: int = 240) -> List[str]:
+def _clip_text(raw: Any, max_chars: int) -> str:
+    """Normalize whitespace and clip cleanly at a word boundary with ellipsis if over max_chars."""
+    text = re.sub(r"\s+", " ", str(raw or "")).strip()
+    if len(text) <= max_chars:
+        return text
+    cut = text[: max_chars - 1]
+    space = cut.rfind(" ")
+    if space > max_chars // 2:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:-([") + "…"
+
+
+def _clean_str_list(raw: Any, *, max_items: int = 5, max_chars: int = 360) -> List[str]:
     if not isinstance(raw, list):
         return []
     out: List[str] = []
     seen = set()
     for item in raw:
-        text = re.sub(r"\s+", " ", str(item or "")).strip()
+        text = _clip_text(item, max_chars)
         if not text:
             continue
-        if len(text) > max_chars:
-            text = text[: max_chars - 1].rstrip(" ,;:-") + "…"
         key = text.lower()
         if key not in seen:
             seen.add(key)
@@ -549,10 +561,10 @@ def _evaluate_single_judge(
         "final_verdict_label": VERDICT_LABELS[verdict],
         "final_score": score,
         "confidence": _normalize_confidence(raw.get("confidence")),
-        "core_thesis": re.sub(r"\s+", " ", str(raw.get("core_thesis") or "")).strip()[:700],
-        "strengths": _clean_str_list(raw.get("strengths"), max_items=4, max_chars=220),
-        "biggest_blind_spot": re.sub(r"\s+", " ", str(raw.get("biggest_blind_spot") or "")).strip()[:400],
-        "condition_to_flip": re.sub(r"\s+", " ", str(raw.get("condition_to_flip") or "")).strip()[:320],
+        "core_thesis": _clip_text(raw.get("core_thesis"), 1200),
+        "strengths": _clean_str_list(raw.get("strengths"), max_items=4, max_chars=360),
+        "biggest_blind_spot": _clip_text(raw.get("biggest_blind_spot"), 700),
+        "condition_to_flip": _clip_text(raw.get("condition_to_flip"), 500),
         "evidence_cited": cited,
         "grounded_citations": grounded,
         "unverified_references": unverified,
@@ -623,7 +635,7 @@ def _run_judge_rebuttal(
     return {
         "target_judge_id": target_id,
         "target_judge_name": target_name,
-        "rebuttal_summary": re.sub(r"\s+", " ", str(raw.get("rebuttal_summary") or "")).strip()[:600],
+        "rebuttal_summary": _clip_text(raw.get("rebuttal_summary"), 900),
         "revised_score": revised_score,
         "revised_verdict": revised_verdict,
         "revised_verdict_label": VERDICT_LABELS[revised_verdict],
@@ -719,12 +731,12 @@ def _synthesize_chair_ruling(
         "score_spread": score_spread,
         "consensus_level": consensus_level,
         "vote_tally": tally,
-        "headline": re.sub(r"\s+", " ", str(raw.get("headline") or "")).strip()[:180]
+        "headline": _clip_text(raw.get("headline"), 220)
         or f"Board Ruling: {VERDICT_LABELS[final_verdict]} ({weighted_score}/100)",
-        "executive_ruling": re.sub(r"\s+", " ", str(raw.get("executive_ruling") or "")).strip()[:1200],
-        "sharpest_clash": re.sub(r"\s+", " ", str(raw.get("sharpest_clash") or "")).strip()[:600],
-        "dissent_summary": re.sub(r"\s+", " ", str(raw.get("dissent_summary") or "")).strip()[:500],
-        "conditions_to_ship": _clean_str_list(raw.get("conditions_to_ship"), max_items=5, max_chars=260),
+        "executive_ruling": _clip_text(raw.get("executive_ruling"), 1800),
+        "sharpest_clash": _clip_text(raw.get("sharpest_clash"), 900),
+        "dissent_summary": _clip_text(raw.get("dissent_summary"), 700),
+        "conditions_to_ship": _clean_str_list(raw.get("conditions_to_ship"), max_items=5, max_chars=400),
     }
 
 
