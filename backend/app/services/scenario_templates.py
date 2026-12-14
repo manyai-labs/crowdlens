@@ -17,6 +17,7 @@ from typing import Any, Dict, List
 
 from ..config import Config
 from ..utils.url_fetcher import parse_urls
+from . import quota_io
 from .workspace import current_workspace
 
 MAX_TEMPLATES = 50
@@ -57,9 +58,15 @@ def _sanitize_filename(raw: str, idx: int) -> str:
     if not name:
         name = f"source-{idx + 1}.md"
     lower = name.lower()
-    if not any(lower.endswith(ext) for ext in _ALLOWED_TEXT_EXTS):
-        name = f"{name}.md"
-    return name[:120]
+    matched_ext = next((ext for ext in _ALLOWED_TEXT_EXTS if lower.endswith(ext)), None)
+    if matched_ext:
+        stem = name[: len(name) - len(matched_ext)].rstrip(".-") or f"source-{idx + 1}"
+        ext = name[len(name) - len(matched_ext) :]
+    else:
+        stem = name
+        ext = ".md"
+    max_stem = max(1, 120 - len(ext))
+    return f"{stem[:max_stem]}{ext}"
 
 
 def list_scenario_templates() -> List[Dict[str, Any]]:
@@ -179,9 +186,7 @@ def create_scenario_template(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
     target = _template_path(template_id)
-    tmp = target.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, target)
+    quota_io.write_text(str(target), json.dumps(record, indent=2, ensure_ascii=False))
     return record
 
 

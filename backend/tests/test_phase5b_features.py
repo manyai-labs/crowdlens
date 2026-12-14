@@ -9,19 +9,28 @@ from __future__ import annotations
 import pytest
 
 from app import create_app
+from app.config import Config
 from app.models.task import TaskManager
 from app.services.report_agent import Report, ReportManager, ReportOutline, ReportSection, ReportStatus
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    uploads_dir = str(tmp_path / "uploads")
+    control_db = str(tmp_path / "crowdlens.db")
+    graph_db = str(tmp_path / "graph.db")
     monkeypatch.setenv("AUTH_ENABLED", "false")
     monkeypatch.setenv("STARTUP_STATUS_CHECK", "false")
     monkeypatch.setenv("GRAPH_BACKEND", "sqlite")
     monkeypatch.setenv("EMBEDDING_PROVIDER", "none")
-    monkeypatch.setenv("UPLOAD_FOLDER", str(tmp_path / "uploads"))
-    monkeypatch.setenv("CONTROL_DB_PATH", str(tmp_path / "crowdlens.db"))
-    monkeypatch.setenv("GRAPH_DB_PATH", str(tmp_path / "graph.db"))
+    monkeypatch.setenv("UPLOAD_FOLDER", uploads_dir)
+    monkeypatch.setenv("CONTROL_DB_PATH", control_db)
+    monkeypatch.setenv("GRAPH_DB_PATH", graph_db)
+    monkeypatch.setattr(Config, "GRAPH_BACKEND", "sqlite")
+    monkeypatch.setattr(Config, "EMBEDDING_PROVIDER", "none")
+    monkeypatch.setattr(Config, "UPLOAD_FOLDER", uploads_dir)
+    monkeypatch.setattr(Config, "CONTROL_DB_PATH", control_db)
+    monkeypatch.setattr(Config, "GRAPH_DB_PATH", graph_db)
     app = create_app()
     app.config["TESTING"] = True
     with app.test_client() as test_client:
@@ -246,3 +255,49 @@ def test_custom_scenario_templates_crud_and_validation(client):
     deleted = client.delete(f"/api/graph/templates/{tid}")
     assert deleted.status_code == 200
     assert client.get(f"/api/graph/templates/{tid}").status_code == 404
+
+
+def test_slide_deck_preserves_leading_numeric_facts():
+    from app.services.slide_deck_exporter import _extract_executive_bullets
+
+    md = (
+        "28% of surveyed customers opposed the new pricing plan.\n"
+        "1. 42% of enterprise accounts requested a 12-month price lock.\n"
+        "- 2026 revenue is expected to decline under the downside scenario.\n"
+    )
+    bullets = _extract_executive_bullets(md)
+    assert bullets == [
+        "28% of surveyed customers opposed the new pricing plan.",
+        "42% of enterprise accounts requested a 12-month price lock.",
+        "2026 revenue is expected to decline under the downside scenario.",
+    ]
+
+
+def test_scenario_template_preserves_extension_and_meters_quota_write(client, monkeypatch):
+    from app.services import quota_io
+
+    charged_sizes = []
+    original_write_text = quota_io.write_text
+
+    def spy_write_text(path, content):
+        charged_sizes.append(len(content.encode("utf-8")))
+        return original_write_text(path, content)
+
+    monkeypatch.setattr(quota_io, "write_text", spy_write_text)
+
+    long_filename = ("a" * 120) + ".md"
+    resp = client.post(
+        "/api/graph/templates",
+        json={
+            "title": "Long Filename & Quota Test",
+            "requirement": "Evaluate enterprise adoption with a long source filename.",
+            "documents": [{"filename": long_filename, "text": "Quarterly pricing notes for stakeholders."}],
+        },
+    )
+    assert resp.status_code == 201
+    saved = resp.get_json()["data"]
+    saved_name = saved["documents"][0]["filename"]
+    assert len(saved_name) <= 120
+    assert saved_name.endswith(".md")
+    assert len(charged_sizes) == 1
+    assert charged_sizes[0] > 100

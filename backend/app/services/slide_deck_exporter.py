@@ -35,6 +35,7 @@ _PRISM_MARK_SVG = (
 )
 
 _MD_STRIP_RE = re.compile(r"[`*_#>]+")
+_LIST_MARKER_RE = re.compile(r"^(?:(?:[-*•]+|\d{1,2}[.)])\s+)+")
 
 
 def _esc(val: Any) -> str:
@@ -48,7 +49,7 @@ def _extract_executive_bullets(markdown_text: str, *, max_items: int = 5, max_ch
         line = raw_line.strip()
         if not line or line.startswith("|") or line.startswith("---"):
             continue
-        cleaned = re.sub(r"^[-*•\d.)\s]+", "", line)
+        cleaned = _LIST_MARKER_RE.sub("", line)
         cleaned = _MD_STRIP_RE.sub("", cleaned).strip()
         if len(cleaned) < 24:
             continue
