@@ -474,7 +474,7 @@ def render_report_slide_deck_html(report: Any, judge_panel: Optional[Dict[str, A
         try:
             from .judge_panel_service import load_judge_panel
 
-            panel_data = load_judge_panel(str(report.report_id))
+            panel_data = load_judge_panel(str(report.report_id), report=report)
         except Exception:
             panel_data = None
     if isinstance(panel_data, dict) and isinstance(panel_data.get("chair_ruling"), dict):

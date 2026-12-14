@@ -17,6 +17,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import contextvars
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -351,6 +352,29 @@ def _clean_str_list(raw: Any, *, max_items: int = 5, max_chars: int = 240) -> Li
         if len(out) >= max_items:
             break
     return out
+
+
+def report_content_fingerprint(report: Report) -> str:
+    """Deterministic SHA-256 fingerprint of a report's content and forecast for panel invalidation."""
+    outline = getattr(report, "outline", None)
+    sections_payload = []
+    if outline and getattr(outline, "sections", None):
+        for sec in outline.sections:
+            sections_payload.append({
+                "title": str(getattr(sec, "title", "") or ""),
+                "content": str(getattr(sec, "content", "") or ""),
+            })
+    packet = {
+        "report_id": str(getattr(report, "report_id", "") or ""),
+        "title": str(getattr(outline, "title", "") or "") if outline else "",
+        "summary": str(getattr(outline, "summary", "") or "") if outline else "",
+        "sections": sections_payload,
+        "markdown_content": str(getattr(report, "markdown_content", "") or ""),
+        "forecast": getattr(report, "forecast", None),
+        "evidence_only": bool(getattr(report, "evidence_only", False)),
+    }
+    encoded = json.dumps(packet, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def build_report_briefing(report: Report) -> Tuple[str, List[str]]:
@@ -835,6 +859,7 @@ def run_judge_panel(
     preset_meta = PRESETS_BY_ID.get(resolved_preset_id) if resolved_preset_id else None
     panel_payload = {
         "report_id": report.report_id,
+        "report_fingerprint": report_content_fingerprint(report),
         "simulation_id": report.simulation_id,
         "report_title": (report.outline.title if report.outline and report.outline.title else report.report_id),
         "preset_id": resolved_preset_id,
@@ -880,8 +905,8 @@ def save_judge_panel(report_id: str, panel: Dict[str, Any]) -> Dict[str, Any]:
     return panel
 
 
-def load_judge_panel(report_id: str) -> Optional[Dict[str, Any]]:
-    """Load a previously saved Judge Panel for a report, if one exists."""
+def load_judge_panel(report_id: str, *, report: Optional[Report] = None) -> Optional[Dict[str, Any]]:
+    """Load a previously saved Judge Panel for a report, invalidating if report content changed."""
     try:
         target = _panel_file_path(report_id, ensure_dir=False)
     except JudgePanelError:
@@ -890,7 +915,13 @@ def load_judge_panel(report_id: str) -> Optional[Dict[str, Any]]:
         return None
     try:
         data = json.loads(target.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            return None
+        if report is not None:
+            saved_fp = data.get("report_fingerprint")
+            if not saved_fp or saved_fp != report_content_fingerprint(report):
+                return None
+        return data
     except Exception as exc:
         logger.warning("Failed to read judge_panel.json for %s: %s", report_id, exc)
         return None

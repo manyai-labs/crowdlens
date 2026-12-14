@@ -1048,7 +1048,7 @@ def get_report_judge_panel(report_id: str):
     if not report:
         return jsonify({"success": False, "error": f"Report does not exist: {report_id}"}), 404
 
-    panel = load_judge_panel(report_id)
+    panel = load_judge_panel(report_id, report=report)
     tasks = TaskManager()
     binding = tasks.runtime.binding(f"judge_panel:{report_id}")
     active_task = None
@@ -1102,15 +1102,31 @@ def run_report_judge_panel(report_id: str):
     except JudgePanelError as exc:
         return jsonify({"success": False, "error": str(exc)}), 400
 
-    default_provider = str(Config.LLM_DEFAULT_PROVIDER or "openai").strip().lower()
-    try:
-        creds = resolve_provider_credentials(default_provider)
-    except ValueError as exc:
-        return jsonify({"success": False, "error": str(exc)}), 400
+    from ..config import LOCAL_OPEN_PROVIDERS, normalize_provider_name
 
-    resolved_model = str(Config.LLM_MODEL_NAME or creds["default_model"] or "").strip()
+    active_provider = normalize_provider_name(Config.LLM_DEFAULT_PROVIDER or "openai")
+    active_base_url = str(Config.LLM_BASE_URL or "").strip()
+    resolved_model = str(Config.LLM_MODEL_NAME or "").strip()
+    active_api_key = str(Config.LLM_API_KEY or "").strip()
+    if not active_api_key and active_provider in LOCAL_OPEN_PROVIDERS:
+        active_api_key = active_provider
+    if not active_base_url:
+        return jsonify({"success": False, "error": "Active LLM_BASE_URL is not configured."}), 400
     if not resolved_model or len(resolved_model) > 200:
-        return jsonify({"success": False, "error": "No valid LLM model configured."}), 400
+        return jsonify({"success": False, "error": "No valid active LLM_MODEL_NAME configured."}), 400
+    if not active_api_key:
+        return jsonify({
+            "success": False,
+            "error": f"Active LLM API key not configured for provider '{active_provider}'.",
+        }), 400
+
+    creds = {
+        "provider": active_provider,
+        "label": active_provider,
+        "api_key": active_api_key,
+        "base_url": active_base_url,
+        "default_model": resolved_model,
+    }
 
     min_requests = len(selected_judges) * (2 if enable_rebuttal else 1) + 1
     default_requests = min(40, max(6, min_requests + 3))

@@ -216,18 +216,11 @@ def test_judge_panel_api_validation_async_execution_and_slide_export(client, mon
         "get_report",
         classmethod(lambda cls, rid: report if rid == report.report_id else None),
     )
-    monkeypatch.setattr(
-        "app.api.report.resolve_provider_credentials",
-        lambda prov: {
-            "provider": "venice",
-            "label": "Venice AI",
-            "api_key": "secret-test",
-            "base_url": "https://api.venice.example/v1",
-            "default_model": "deepseek-v4-1-flash",
-        },
-    )
     monkeypatch.setattr(Config, "LLM_DEFAULT_PROVIDER", "venice")
     monkeypatch.setattr(Config, "LLM_MODEL_NAME", "deepseek-v4-1-flash")
+    monkeypatch.setattr(Config, "LLM_BASE_URL", "https://proxy.private.example/v1")
+    monkeypatch.setattr(Config, "LLM_API_KEY", "proxy-active-secret")
+    monkeypatch.setenv("VENICE_API_KEY", "other-venice-secret")
 
     # Initial GET shows exists=False without creating folders
     g0 = client.get(f"/api/report/{report.report_id}/judge-panel")
@@ -251,9 +244,15 @@ def test_judge_panel_api_validation_async_execution_and_slide_export(client, mon
         == 400
     )
 
-    # Stub LLMClient so background task executes end-to-end without network
+    # Stub LLMClient and capture kwargs to prove unified active Config endpoint/key is used (not VENICE_API_KEY override)
     calls = []
-    monkeypatch.setattr("app.api.report.LLMClient", lambda **kwargs: _FakeJudgeLLM(calls))
+    client_inits = []
+
+    def _fake_client_ctor(**kwargs):
+        client_inits.append(kwargs)
+        return _FakeJudgeLLM(calls)
+
+    monkeypatch.setattr("app.api.report.LLMClient", _fake_client_ctor)
 
     launch = client.post(
         f"/api/report/{report.report_id}/judge-panel/run",
@@ -280,6 +279,11 @@ def test_judge_panel_api_validation_async_execution_and_slide_export(client, mon
         time.sleep(0.05)
 
     assert task is not None and task.status.value == "completed", f"Task failed: {task.error if task else None}"
+    assert len(client_inits) > 0
+    assert all(
+        init["base_url"] == "https://proxy.private.example/v1" and init["api_key"] == "proxy-active-secret"
+        for init in client_inits
+    )
 
     # Saved panel loads cleanly on GET
     g1 = client.get(f"/api/report/{report.report_id}/judge-panel")
@@ -297,3 +301,30 @@ def test_judge_panel_api_validation_async_execution_and_slide_export(client, mon
     assert "Conditional Go" in html_text
     assert "<script>alert(1)</script>" not in html_text
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_text
+
+    # Mutating the report invalidates the saved verdict in both GET and slide deck export
+    report.outline.sections[0].content = "Regenerated section text changing the report conclusions."
+    g_stale = client.get(f"/api/report/{report.report_id}/judge-panel")
+    assert g_stale.status_code == 200
+    assert g_stale.get_json()["data"]["exists"] is False
+    assert g_stale.get_json()["data"]["panel"] is None
+    slides_stale = client.get(f"/api/report/{report.report_id}/export/slides")
+    assert "Executive Decision Board" not in slides_stale.data.decode("utf-8")
+
+
+def test_workspace_require_resource_maps_judge_panel_to_owning_report(tmp_path):
+    from app.services import workspace
+
+    workspace.configure(str(tmp_path / "workspaces.sqlite"))
+    try:
+        with workspace.workspace_scope("ws-owner"):
+            workspace.register("report", "report_ws_01")
+            # Owner of report_ws_01 is allowed to access judge_panel:report_ws_01
+            workspace.require_resource("judge_panel:report_ws_01")
+
+        with workspace.workspace_scope("ws-other"):
+            # Another workspace is denied access to judge_panel:report_ws_01
+            with pytest.raises(workspace.WorkspaceDenied):
+                workspace.require_resource("judge_panel:report_ws_01")
+    finally:
+        workspace.configure(None)
