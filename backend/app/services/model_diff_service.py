@@ -15,6 +15,7 @@ Surfaces:
 from __future__ import annotations
 
 import csv
+import html
 import json
 import os
 import re
@@ -604,7 +605,7 @@ def compare_reports(left_report_id: str, right_report_id: str) -> Dict[str, Any]
             "detail": "Both reports used the same model; run a second provider/model to isolate cross-model sensitivity.",
         })
 
-    return {
+    result = {
         "left": left_meta,
         "right": right_meta,
         "scope_match": scope_match,
@@ -619,6 +620,456 @@ def compare_reports(left_report_id: str, right_report_id: str) -> Dict[str, Any]
         "stance_comparison": stance_cmp,
         "section_comparison": sections_cmp,
     }
+    result["consensus_brief"] = build_consensus_brief(result)
+    return result
+
+
+def _format_model_label(side: Dict[str, Any]) -> str:
+    provider = str(side.get("llm_provider") or "unrecorded").strip()
+    model = str(side.get("llm_model") or "unrecorded").strip()
+    if provider == "unrecorded" and model == "unrecorded":
+        return "Unrecorded model"
+    if provider == "unrecorded":
+        return model
+    if model == "unrecorded":
+        return provider
+    return f"{provider} · {model}"
+
+
+def build_consensus_brief(diff: Dict[str, Any]) -> Dict[str, Any]:
+    """Synthesize a deterministic executive Multi-Model Consensus Brief from a diff payload."""
+    left = diff.get("left") or {}
+    right = diff.get("right") or {}
+    consensus = diff.get("consensus") or {}
+    forecast = diff.get("forecast_comparison") or {}
+    grounding = diff.get("grounding_comparison") or {}
+    stances = diff.get("stance_comparison") or {}
+    sections = diff.get("section_comparison") or {}
+    scope = diff.get("scope_match") or {}
+
+    score = int(consensus.get("score") or 0)
+    band = str(consensus.get("band") or "moderate")
+    band_labels = {
+        "high": "Strong Cross-Model Consensus",
+        "moderate": "Moderate Divergence — Review Fault Lines",
+        "divergent": "High Model Sensitivity — Verify Sources",
+    }
+    band_label = band_labels.get(band, "Cross-Model Synthesis")
+
+    left_label = _format_model_label(left)
+    right_label = _format_model_label(right)
+
+    agreements: List[Dict[str, str]] = []
+    divergences: List[Dict[str, str]] = []
+    recommended_checks: List[str] = []
+
+    # 1. Forecast agreement / divergence
+    fc_outcomes = forecast.get("outcomes") or []
+    if forecast.get("available") and fc_outcomes:
+        if forecast.get("modal_agreement") is True and forecast.get("left_modal_outcome"):
+            top_row = next(
+                (
+                    o for o in fc_outcomes
+                    if (o.get("label") or o.get("outcome")) == forecast.get("left_modal_outcome")
+                ),
+                fc_outcomes[0],
+            )
+            l_val = float(top_row.get("left_probability") if top_row.get("left_probability") is not None else (top_row.get("left_probability_pct") or 0.0))
+            r_val = float(top_row.get("right_probability") if top_row.get("right_probability") is not None else (top_row.get("right_probability_pct") or 0.0))
+            avg_pct = round((l_val + r_val) / 2.0, 1)
+            agreements.append({
+                "category": "forecast",
+                "title": f"Modal outcome aligned: {forecast.get('left_modal_outcome')}",
+                "detail": (
+                    f"Both models rank '{forecast.get('left_modal_outcome')}' highest "
+                    f"(pooled mean {avg_pct:.1f}%, max branch spread {float(forecast.get('max_abs_delta_pp') or 0.0):.1f} pp)."
+                ),
+            })
+        elif forecast.get("modal_agreement") is False:
+            divergences.append({
+                "category": "forecast",
+                "title": "Modal outcome flipped between models",
+                "detail": (
+                    f"Model A ({left_label}) favors '{forecast.get('left_modal_outcome')}', whereas "
+                    f"Model B ({right_label}) favors '{forecast.get('right_modal_outcome')}'."
+                ),
+            })
+            recommended_checks.append(
+                f"Audit the evidence behind '{forecast.get('left_modal_outcome')}' vs. '{forecast.get('right_modal_outcome')}' before committing to a single forecast branch."
+            )
+
+        for row in fc_outcomes:
+            delta_pp = float(row.get("delta_pp") or 0.0)
+            if abs(delta_pp) >= 5.0:
+                outcome_name = row.get("label") or row.get("outcome") or "Outcome"
+                l_val = float(row.get("left_probability") if row.get("left_probability") is not None else (row.get("left_probability_pct") or 0.0))
+                r_val = float(row.get("right_probability") if row.get("right_probability") is not None else (row.get("right_probability_pct") or 0.0))
+                divergences.append({
+                    "category": "forecast",
+                    "title": f"{outcome_name} spread ({delta_pp:+.1f} pp)",
+                    "detail": (
+                        f"Model A estimates {l_val:.1f}% vs. "
+                        f"Model B {r_val:.1f}%."
+                    ),
+                })
+
+    # 2. Stakeholder stance alignment / flips
+    stakeholder_rows = stances.get("stakeholders") or []
+    aligned_rows = [r for r in stakeholder_rows if not r.get("flipped")]
+    flipped_rows = [r for r in stakeholder_rows if r.get("flipped")]
+    if aligned_rows:
+        aligned_summary = ", ".join(
+            f"{r.get('entity')} ({r.get('left_stance')})" for r in aligned_rows[:5]
+        )
+        suffix = f" (+{len(aligned_rows) - 5} more)" if len(aligned_rows) > 5 else ""
+        agreements.append({
+            "category": "stakeholders",
+            "title": f"{len(aligned_rows)}/{len(stakeholder_rows)} stakeholder stances aligned",
+            "detail": f"Both models infer matching polarity for: {aligned_summary}{suffix}.",
+        })
+    if flipped_rows:
+        flip_summary = "; ".join(
+            f"{r.get('entity')}: {r.get('left_stance')} → {r.get('right_stance')}"
+            for r in flipped_rows[:5]
+        )
+        divergences.append({
+            "category": "stakeholders",
+            "title": f"{len(flipped_rows)} stakeholder stance shift(s)",
+            "detail": flip_summary,
+        })
+        recommended_checks.append(
+            f"Inspect original quotes for shifted stakeholder(s): {', '.join(str(r.get('entity')) for r in flipped_rows[:4])}."
+        )
+
+    # 3. Grounding / citation overlap
+    shared_cites = grounding.get("shared_citations") or []
+    left_only_cites = grounding.get("left_only_citations") or []
+    right_only_cites = grounding.get("right_only_citations") or []
+    jaccard = grounding.get("citation_jaccard")
+    if shared_cites:
+        agreements.append({
+            "category": "grounding",
+            "title": f"{len(shared_cites)} shared evidence citation(s)",
+            "detail": (
+                f"Both models independently cite {', '.join(shared_cites[:5])}"
+                + (f" (+{len(shared_cites) - 5} more)" if len(shared_cites) > 5 else "")
+                + (f" (Jaccard {round(float(jaccard) * 100)}%)." if jaccard is not None else ".")
+            ),
+        })
+    if left_only_cites or right_only_cites:
+        divergences.append({
+            "category": "grounding",
+            "title": f"Model-specific evidence ({len(left_only_cites)} A-only · {len(right_only_cites)} B-only)",
+            "detail": (
+                f"Model A uniquely cites {', '.join(left_only_cites[:3]) or 'none'}; "
+                f"Model B uniquely cites {', '.join(right_only_cites[:3]) or 'none'}."
+            ),
+        })
+        if jaccard is not None and float(jaccard) < 0.5:
+            recommended_checks.append(
+                "Cross-check model-only source citations to confirm neither model omitted material counter-evidence."
+            )
+
+    # 4. Shared themes
+    shared_themes = sections.get("shared_themes") or []
+    if shared_themes:
+        agreements.append({
+            "category": "themes",
+            "title": f"Shared analytical focus ({round(float(sections.get('lexical_jaccard') or 0.0) * 100)}% lexical overlap)",
+            "detail": f"Recurring terms across both narratives: {', '.join(shared_themes[:8])}.",
+        })
+
+    if not scope.get("same_simulation"):
+        recommended_checks.append(
+            "Note: these reports belong to different simulations; run a second model on the exact same simulation to isolate pure model sensitivity."
+        )
+    if not recommended_checks:
+        recommended_checks.append(
+            "Open the top shared citations in Step 4 Evidence Review to confirm key claims directly against verbatim source text."
+        )
+
+    # Executive verdict prose
+    verdict_parts = [
+        f"Consensus score is {score}/100 ({band_label}) comparing {left_label} vs. {right_label}."
+    ]
+    if forecast.get("available"):
+        if forecast.get("modal_agreement") is True:
+            verdict_parts.append(
+                f"Both models agree on '{forecast.get('left_modal_outcome')}' as the leading outcome "
+                f"(max branch delta {float(forecast.get('max_abs_delta_pp') or 0.0):.1f} pp)."
+            )
+        elif forecast.get("modal_agreement") is False:
+            verdict_parts.append(
+                f"Models disagree on the leading outcome ('{forecast.get('left_modal_outcome')}' vs. '{forecast.get('right_modal_outcome')}')."
+            )
+    if stakeholder_rows:
+        verdict_parts.append(
+            f"{len(aligned_rows)} of {len(stakeholder_rows)} evaluated stakeholders hold matching polarity, while {len(flipped_rows)} shifted."
+        )
+    if jaccard is not None:
+        verdict_parts.append(f"Grounding citation overlap is {round(float(jaccard) * 100)}% ({len(shared_cites)} shared).")
+
+    return {
+        "title": f"Multi-Model Consensus Brief: {left.get('title') or left.get('report_id') or 'Comparison'}",
+        "consensus_score": score,
+        "consensus_band": band,
+        "band_label": band_label,
+        "models": {
+            "left": left_label,
+            "right": right_label,
+        },
+        "executive_verdict": " ".join(verdict_parts),
+        "agreements": agreements,
+        "divergences": divergences,
+        "recommended_checks": recommended_checks,
+        "honesty_notice": (
+            "Cross-model agreement indicates stability between the compared models under identical inputs; "
+            "it is not an independent ground-truth forecast or factual certification."
+        ),
+    }
+
+
+def render_consensus_brief_markdown(diff: Dict[str, Any]) -> str:
+    """Render a Multi-Model Consensus Brief as clean executive Markdown."""
+    brief = diff.get("consensus_brief") or build_consensus_brief(diff)
+    left = diff.get("left") or {}
+    right = diff.get("right") or {}
+    forecast = diff.get("forecast_comparison") or {}
+    stances = diff.get("stance_comparison") or {}
+    grounding = diff.get("grounding_comparison") or {}
+
+    left_rt = f"{left.get('elapsed_seconds')}s" if left.get("elapsed_seconds") is not None else "—"
+    right_rt = f"{right.get('elapsed_seconds')}s" if right.get("elapsed_seconds") is not None else "—"
+    jaccard_text = (
+        f"{round(float(grounding['citation_jaccard']) * 100)}%"
+        if grounding.get("citation_jaccard") is not None
+        else "N/A"
+    )
+
+    lines = [
+        f"# {brief['title']}",
+        "",
+        f"> **Consensus Score:** `{brief['consensus_score']}/100` — **{brief['band_label']}**",
+        ">",
+        f"> {brief['executive_verdict']}",
+        "",
+        "## Compared Runs",
+        "",
+        "| Dimension | Report A (Baseline) | Report B (Comparison) |",
+        "| --- | --- | --- |",
+        f"| Report ID | `{left.get('report_id', '')}` | `{right.get('report_id', '')}` |",
+        f"| Model | `{brief['models']['left']}` | `{brief['models']['right']}` |",
+        f"| Quality Score | {left.get('quality_score') if left.get('quality_score') is not None else '—'} | {right.get('quality_score') if right.get('quality_score') is not None else '—'} |",
+        f"| Runtime | {left_rt} | {right_rt} |",
+        f"| Words / Sections | {left.get('word_count', 0)} / {left.get('section_count', 0)} | {right.get('word_count', 0)} / {right.get('section_count', 0)} |",
+        "",
+        "## High-Confidence Agreements",
+        "",
+    ]
+    if brief["agreements"]:
+        for item in brief["agreements"]:
+            lines.append(f"- **{item['title']}:** {item['detail']}")
+    else:
+        lines.append("- No overlapping high-confidence signals detected between these two runs.")
+
+    lines.extend(["", "## Key Divergences & Fault Lines", ""])
+    if brief["divergences"]:
+        for item in brief["divergences"]:
+            lines.append(f"- **{item['title']}:** {item['detail']}")
+    else:
+        lines.append("- No major forecast, stance, or grounding divergences flagged.")
+
+    if forecast.get("available") and forecast.get("outcomes"):
+        lines.extend([
+            "",
+            "## Forecast Probability Comparison",
+            "",
+            "| Outcome | Model A | Model B | Pooled Mean | Delta (B − A) |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ])
+        for row in forecast["outcomes"]:
+            outcome_name = row.get("label") or row.get("outcome") or "Outcome"
+            lp = float(row.get("left_probability") if row.get("left_probability") is not None else (row.get("left_probability_pct") or 0.0))
+            rp = float(row.get("right_probability") if row.get("right_probability") is not None else (row.get("right_probability_pct") or 0.0))
+            avg = (lp + rp) / 2.0
+            delta = float(row.get("delta_pp") or 0.0)
+            lines.append(f"| {outcome_name} | {lp:.1f}% | {rp:.1f}% | {avg:.1f}% | {delta:+.1f} pp |")
+
+    if stances.get("stakeholders"):
+        lines.extend([
+            "",
+            "## Stakeholder Stance Matrix",
+            "",
+            "| Stakeholder | Model A | Model B | Status |",
+            "| --- | --- | --- | --- |",
+        ])
+        for row in stances["stakeholders"]:
+            status = "Shifted" if row.get("flipped") else "Aligned"
+            lines.append(
+                f"| {row.get('entity')} | {row.get('left_stance')} | {row.get('right_stance')} | {status} |"
+            )
+
+    lines.extend([
+        "",
+        "## Grounding Summary",
+        "",
+        f"- **Citation Jaccard Overlap:** {jaccard_text}",
+        f"- **Shared Citations ({len(grounding.get('shared_citations') or [])}):** {', '.join(grounding.get('shared_citations') or []) or 'None'}",
+        f"- **Model A Only ({len(grounding.get('left_only_citations') or [])}):** {', '.join(grounding.get('left_only_citations') or []) or 'None'}",
+        f"- **Model B Only ({len(grounding.get('right_only_citations') or [])}):** {', '.join(grounding.get('right_only_citations') or []) or 'None'}",
+        "",
+        "## Recommended Next Source Checks",
+        "",
+    ])
+    for check in brief["recommended_checks"]:
+        lines.append(f"1. {check}")
+
+    lines.extend([
+        "",
+        "---",
+        "",
+        f"*{brief['honesty_notice']}*",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def render_consensus_brief_html(diff: Dict[str, Any]) -> str:
+    """Render a self-contained Swiss Optical Studio HTML5 Multi-Model Consensus Brief."""
+    brief = diff.get("consensus_brief") or build_consensus_brief(diff)
+    left = diff.get("left") or {}
+    right = diff.get("right") or {}
+    forecast = diff.get("forecast_comparison") or {}
+    stances = diff.get("stance_comparison") or {}
+
+    def esc(val: Any) -> str:
+        return html.escape(str(val if val is not None else ""))
+
+    agreements_html = "".join(
+        f"<li><strong>{esc(item['title'])}</strong><p>{esc(item['detail'])}</p></li>"
+        for item in brief["agreements"]
+    ) or "<li><p>No shared high-confidence signals recorded.</p></li>"
+
+    divergences_html = "".join(
+        f"<li><strong>{esc(item['title'])}</strong><p>{esc(item['detail'])}</p></li>"
+        for item in brief["divergences"]
+    ) or "<li><p>No major forecast, stance, or grounding divergences flagged.</p></li>"
+
+    checks_html = "".join(f"<li>{esc(c)}</li>" for c in brief["recommended_checks"])
+
+    forecast_rows = ""
+    if forecast.get("available") and forecast.get("outcomes"):
+        rows = []
+        for row in forecast["outcomes"]:
+            outcome_name = row.get("label") or row.get("outcome") or "Outcome"
+            lp = float(row.get("left_probability") if row.get("left_probability") is not None else (row.get("left_probability_pct") or 0.0))
+            rp = float(row.get("right_probability") if row.get("right_probability") is not None else (row.get("right_probability_pct") or 0.0))
+            delta = float(row.get("delta_pp") or 0.0)
+            rows.append(
+                f"<tr><td>{esc(outcome_name)}</td>"
+                f"<td class='num a'>{lp:.1f}%</td>"
+                f"<td class='num b'>{rp:.1f}%</td>"
+                f"<td class='num'>{(lp + rp) / 2.0:.1f}%</td>"
+                f"<td class='num'>{delta:+.1f} pp</td></tr>"
+            )
+        forecast_rows = (
+            "<section class='card'><h2>Forecast Probability Deltas</h2>"
+            "<table><thead><tr><th>Outcome</th><th class='num'>Model A</th><th class='num'>Model B</th>"
+            "<th class='num'>Pooled Mean</th><th class='num'>Delta</th></tr></thead>"
+            f"<tbody>{''.join(rows)}</tbody></table></section>"
+        )
+
+    stance_rows = ""
+    if stances.get("stakeholders"):
+        rows = []
+        for row in stances["stakeholders"]:
+            badge = "<span class='pill shift'>Shifted</span>" if row.get("flipped") else "<span class='pill match'>Aligned</span>"
+            rows.append(
+                f"<tr><td><strong>{esc(row.get('entity'))}</strong></td>"
+                f"<td>{esc(row.get('left_stance'))}</td>"
+                f"<td>{esc(row.get('right_stance'))}</td>"
+                f"<td>{badge}</td></tr>"
+            )
+        stance_rows = (
+            "<section class='card'><h2>Stakeholder Stance Matrix</h2>"
+            "<table><thead><tr><th>Stakeholder</th><th>Model A</th><th>Model B</th><th>Status</th></tr></thead>"
+            f"<tbody>{''.join(rows)}</tbody></table></section>"
+        )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{esc(brief['title'])}</title>
+<style>
+  :root {{ --canvas:#FCF9F8; --surface:#FFFFFF; --obsidian:#0D0E11; --ink:#1C1B1B; --muted:#5E5E62; --blue:#005DAA; --blue-bg:#D4E3FF; --verm:#D83900; --verm-bg:#FFDBD1; --border:rgba(28,27,27,0.11); }}
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; background:var(--canvas); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; line-height:1.55; }}
+  header {{ background:var(--obsidian); color:#F8F8F6; padding:22px 32px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }}
+  header .brand {{ font-weight:700; letter-spacing:-0.02em; font-size:16px; }}
+  header .tag {{ font-family:ui-monospace,Menlo,monospace; font-size:12px; background:rgba(255,255,255,0.1); padding:4px 10px; border-radius:999px; }}
+  main {{ max-width:980px; margin:28px auto 64px; padding:0 20px; display:flex; flex-direction:column; gap:18px; }}
+  .card {{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px 24px; box-shadow:0 4px 14px rgba(13,14,17,0.04); }}
+  h1 {{ margin:0 0 8px; font-size:24px; letter-spacing:-0.02em; }}
+  h2 {{ margin:0 0 12px; font-size:15px; text-transform:uppercase; letter-spacing:0.06em; font-family:ui-monospace,Menlo,monospace; color:var(--muted); }}
+  .score-row {{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; }}
+  .score {{ font-family:ui-monospace,Menlo,monospace; font-size:28px; font-weight:700; color:var(--verm); }}
+  .band {{ font-family:ui-monospace,Menlo,monospace; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; background:var(--verm-bg); color:#AD2C00; }}
+  .models {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-top:14px; }}
+  .model-box {{ padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:#FAF8F7; }}
+  .model-box .lbl {{ font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; display:inline-block; margin-bottom:6px; }}
+  .model-box.a .lbl {{ background:var(--blue-bg); color:#004785; }}
+  .model-box.b .lbl {{ background:var(--verm-bg); color:#AD2C00; }}
+  .split {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }}
+  ul {{ margin:0; padding-left:18px; }}
+  li {{ margin-bottom:10px; }}
+  li p {{ margin:2px 0 0; color:var(--muted); font-size:14px; }}
+  .agree {{ border-top:3px solid var(--blue); }}
+  .diverge {{ border-top:3px solid var(--verm); }}
+  table {{ width:100%; border-collapse:collapse; font-size:14px; }}
+  th, td {{ text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); }}
+  th {{ font-family:ui-monospace,Menlo,monospace; font-size:11px; text-transform:uppercase; color:var(--muted); }}
+  .num {{ text-align:right; font-family:ui-monospace,Menlo,monospace; }}
+  .num.a {{ color:var(--blue); font-weight:700; }}
+  .num.b {{ color:var(--verm); font-weight:700; }}
+  .pill {{ font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }}
+  .pill.match {{ background:var(--blue-bg); color:#004785; }}
+  .pill.shift {{ background:var(--verm); color:#FFFFFF; }}
+  .notice {{ font-size:12px; color:var(--muted); text-align:center; padding-top:8px; }}
+  @media print {{ body {{ background:#FFF; }} .card {{ box-shadow:none; break-inside:avoid; }} }}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">CrowdLens · Multi-Model Consensus Brief</div>
+  <div class="tag">CONSENSUS {brief['consensus_score']}/100</div>
+</header>
+<main>
+  <section class="card">
+    <div class="score-row">
+      <span class="score">{brief['consensus_score']}/100</span>
+      <span class="band">{esc(brief['band_label'])}</span>
+    </div>
+    <h1>{esc(brief['title'])}</h1>
+    <p>{esc(brief['executive_verdict'])}</p>
+    <div class="models">
+      <div class="model-box a"><span class="lbl">MODEL A · BASELINE</span><div><strong>{esc(brief['models']['left'])}</strong></div><div style="font-size:12px;color:#5E5E62">{esc(left.get('report_id'))} · Quality {esc(left.get('quality_score') if left.get('quality_score') is not None else '—')}</div></div>
+      <div class="model-box b"><span class="lbl">MODEL B · COMPARISON</span><div><strong>{esc(brief['models']['right'])}</strong></div><div style="font-size:12px;color:#5E5E62">{esc(right.get('report_id'))} · Quality {esc(right.get('quality_score') if right.get('quality_score') is not None else '—')}</div></div>
+    </div>
+  </section>
+  <div class="split">
+    <section class="card agree"><h2>High-Confidence Agreements</h2><ul>{agreements_html}</ul></section>
+    <section class="card diverge"><h2>Key Divergences &amp; Fault Lines</h2><ul>{divergences_html}</ul></section>
+  </div>
+  {forecast_rows}
+  {stance_rows}
+  <section class="card"><h2>Recommended Next Source Checks</h2><ol>{checks_html}</ol></section>
+  <p class="notice">{esc(brief['honesty_notice'])}</p>
+</main>
+</body>
+</html>
+"""
 
 
 _PROVIDER_SPECS: List[Dict[str, Any]] = [

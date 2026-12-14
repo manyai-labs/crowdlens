@@ -745,12 +745,40 @@ def list_benchmark_packs() -> List[Dict[str, Any]]:
             "description": pack["description"],
             "requirement": pack["requirement"],
             "arena_type": pack["arena_type"],
+            "document_count": len(pack["documents"]),
             "stakeholders_labeled": len(pack["expected_stances"]),
             "supported_claims_count": len(pack["supported_claims"]),
             "fabricated_claims_count": len(pack["fabricated_claims"]),
         }
         for pack in BENCHMARK_PACKS.values()
     ]
+
+
+def get_starter_pack_seed(pack_id: str) -> Dict[str, Any]:
+    """Return seed documents and prompt metadata for 1-click loading on Home."""
+    key = str(pack_id or "").strip().lower()
+    if key not in BENCHMARK_PACKS:
+        raise BenchmarkError(
+            f"Unknown starter pack '{pack_id}'. Available: {', '.join(BENCHMARK_PACKS.keys())}"
+        )
+    pack = BENCHMARK_PACKS[key]
+    return {
+        "pack_id": pack["pack_id"],
+        "title": pack["title"],
+        "domain": pack["domain"],
+        "description": pack["description"],
+        "requirement": pack["requirement"],
+        "arena_type": pack["arena_type"],
+        "stakeholders_labeled": len(pack["expected_stances"]),
+        "documents": [
+            {
+                "filename": doc["filename"],
+                "text": doc["text"],
+                "size_bytes": len(doc["text"].encode("utf-8")),
+            }
+            for doc in pack["documents"]
+        ],
+    }
 
 
 def run_benchmark_pack(pack_id: str, *, work_dir: Optional[str] = None) -> Dict[str, Any]:

@@ -406,7 +406,9 @@ def install_workflow_controls(app):
                            'simulation.get_prepare_status', 'simulation.get_ensemble_status',
                            'stream.stream_report_progress', 'stream.stream_simulation_progress',
                            'stream.stream_task_progress', 'report.list_model_diff_candidates',
-                           'report.compare_models_endpoint', 'report.list_model_diff_providers'}
+                           'report.compare_models_endpoint', 'report.compare_models_brief',
+                           'report.list_model_diff_providers', 'graph.list_starter_packs',
+                           'graph.get_starter_pack'}
             expensive = request.endpoint not in cheap_reads and request.method in {'GET', 'POST', 'PUT', 'PATCH'}
             if request.endpoint and expensive and not (request.endpoint or '').endswith(('.stop_simulation', '.stop')):
                 from ..models.task import TaskManager

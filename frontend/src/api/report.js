@@ -128,3 +128,15 @@ export const runModelDiffComparison = (data) => {
   const payload = { ...data, request_key: data.request_key ?? crypto.randomUUID() }
   return service.post('/api/report/compare-models/run', payload)
 }
+
+/**
+ * Build the download URL for exporting a Multi-Model Consensus Brief (.md or .html).
+ * @param {string} left
+ * @param {string} right
+ * @param {'md'|'html'|'json'} format
+ */
+export const getModelConsensusBriefUrl = (left, right, format = 'md') => {
+  const base = resolveApiBaseUrl(import.meta.env)
+  const params = new URLSearchParams({ left, right, format })
+  return `${base}/api/report/compare-models/brief?${params.toString()}`
+}

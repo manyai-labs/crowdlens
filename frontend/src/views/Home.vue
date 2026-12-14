@@ -224,6 +224,31 @@
           </div>
 
           <div v-else class="console-box">
+            <!-- Quick Start: 1-Click Starter Scenarios -->
+            <div v-if="starterPacks.length > 0" class="console-section starter-scenarios-section">
+              <div class="console-header">
+                <span class="console-step-label">Quick Start · Starter Scenarios</span>
+                <span class="console-meta">1-CLICK SEED · 0 LLM CALLS</span>
+              </div>
+              <div class="starter-pills" role="group" aria-label="1-click starter scenarios">
+                <button
+                  v-for="pack in starterPacks"
+                  :key="pack.pack_id"
+                  type="button"
+                  class="starter-pill"
+                  :class="{ 'is-active': activeStarterId === pack.pack_id }"
+                  :disabled="loading || loadingStarterId === pack.pack_id"
+                  :title="pack.description"
+                  @click="loadStarterScenario(pack.pack_id)"
+                >
+                  <span class="starter-pill-title">{{ pack.title }}</span>
+                  <span class="starter-pill-domain">{{ formatStarterDomain(pack.domain) }}</span>
+                </button>
+              </div>
+              <p v-if="starterNotice" class="starter-notice" role="status">{{ starterNotice }}</p>
+            </div>
+            <div v-if="starterPacks.length > 0" class="console-divider"></div>
+
             <!-- 01 / Sources -->
             <div class="console-section">
               <div class="console-header">
@@ -289,9 +314,20 @@
               </div>
 
               <div class="url-input-group">
-                <label class="url-label" for="home-source-urls">
-                  or paste website link(s) — one per line
-                </label>
+                <div class="url-header-row">
+                  <label class="url-label" for="home-source-urls">
+                    or paste website link(s) — one per line
+                  </label>
+                  <button
+                    type="button"
+                    class="discover-toggle-btn"
+                    :aria-expanded="showDiscovery"
+                    :disabled="loading"
+                    @click="showDiscovery = !showDiscovery"
+                  >
+                    {{ showDiscovery ? 'Hide Web Discovery' : '✦ Auto-Discover Web Sources' }}
+                  </button>
+                </div>
                 <textarea
                   id="home-source-urls"
                   v-model="urlText"
@@ -301,6 +337,74 @@
                   rows="2"
                   :disabled="loading"
                 ></textarea>
+              </div>
+
+              <!-- Auto-Discovery Web Research Seeding Panel -->
+              <div v-if="showDiscovery" class="web-discovery-panel" aria-label="Web research source discovery">
+                <div class="discover-search-row">
+                  <input
+                    v-model="discoveryQuery"
+                    type="text"
+                    class="discover-input"
+                    aria-label="Topic or policy question to discover web sources"
+                    placeholder="Enter a topic (e.g., California AI transparency rules, SaaS seat pricing)..."
+                    :disabled="discovering || loading"
+                    @keydown.enter.prevent="runWebDiscovery"
+                  />
+                  <button
+                    type="button"
+                    class="discover-run-btn"
+                    :disabled="discovering || loading || effectiveDiscoveryQuery.length < 3"
+                    @click="runWebDiscovery"
+                  >
+                    {{ discovering ? 'Searching…' : 'Find Sources' }}
+                  </button>
+                </div>
+                <p v-if="discoveryError" class="discover-error" role="alert">{{ discoveryError }}</p>
+                <div v-if="discoveredSources.length > 0" class="discover-results">
+                  <div class="discover-results-head">
+                    <span class="discover-results-meta">
+                      {{ discoveredSources.length }} public article(s) found · review &amp; select to add
+                    </span>
+                    <button
+                      type="button"
+                      class="discover-add-btn"
+                      :disabled="selectedDiscoveryUrls.length === 0"
+                      @click="addSelectedDiscoveredUrls"
+                    >
+                      Add Selected ({{ selectedDiscoveryUrls.length }})
+                    </button>
+                  </div>
+                  <label
+                    v-for="item in discoveredSources"
+                    :key="item.url"
+                    class="discover-item"
+                  >
+                    <input
+                      v-model="selectedDiscoveryUrls"
+                      type="checkbox"
+                      :value="item.url"
+                    />
+                    <div class="discover-item-body">
+                      <div class="discover-item-top">
+                        <span class="discover-kind-pill">{{ item.source_kind }}</span>
+                        <span class="discover-domain">{{ item.domain }}</span>
+                        <span v-if="item.published_at" class="discover-date">{{ item.published_at }}</span>
+                        <a
+                          :href="item.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="discover-ext-link"
+                          @click.stop
+                        >
+                          Open ↗
+                        </a>
+                      </div>
+                      <div class="discover-item-title">{{ item.title }}</div>
+                      <p v-if="item.snippet" class="discover-item-snippet">{{ item.snippet }}</p>
+                    </div>
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -367,7 +471,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BrandMark from '../components/BrandMark.vue'
 import WorkflowControls from '../components/WorkflowControls.vue'
@@ -375,6 +479,7 @@ import SystemReadiness from '../components/SystemReadiness.vue'
 import HistoryDatabase from '../components/HistoryDatabase.vue'
 import { workflowInputFingerprint } from '../utils/workflowInput'
 import { DEMO_IDS, isDemoMode } from '../demo/demoConfig'
+import { discoverWebSources, getStarterPack, listStarterPacks } from '../api/graph'
 
 const demoMode = isDemoMode(import.meta.env)
 const demoDocs = [
@@ -431,6 +536,109 @@ const authorizationInput = computed(() =>
 const error = ref('')
 const isDragOver = ref(false)
 const fileInput = ref(null)
+
+// Feature 1: 1-Click Starter Scenarios state
+const starterPacks = ref([])
+const activeStarterId = ref('')
+const loadingStarterId = ref('')
+const starterNotice = ref('')
+
+// Feature 2: Auto-Discovery Web Research Seeding state
+const showDiscovery = ref(false)
+const discoveryQuery = ref('')
+const discovering = ref(false)
+const discoveryError = ref('')
+const discoveredSources = ref([])
+const selectedDiscoveryUrls = ref([])
+
+const effectiveDiscoveryQuery = computed(() => {
+  const direct = discoveryQuery.value.trim()
+  if (direct) return direct
+  return formData.value.simulationRequirement.trim().slice(0, 140)
+})
+
+const formatStarterDomain = (domain) =>
+  String(domain || '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, ch => ch.toUpperCase())
+
+onMounted(async () => {
+  if (demoMode) return
+  try {
+    const res = await listStarterPacks()
+    const packs = res?.data?.packs
+    if (Array.isArray(packs)) {
+      starterPacks.value = packs
+    }
+  } catch {
+    // Non-blocking: starter packs stay hidden if unavailable.
+  }
+})
+
+const loadStarterScenario = async (packId) => {
+  if (loading.value || loadingStarterId.value) return
+  loadingStarterId.value = packId
+  starterNotice.value = ''
+  error.value = ''
+  try {
+    const res = await getStarterPack(packId)
+    const seed = res?.data
+    if (!seed || !Array.isArray(seed.documents) || seed.documents.length === 0) {
+      throw new Error('Starter scenario returned no documents.')
+    }
+    const seededFiles = seed.documents.map(doc =>
+      new File([String(doc.text || '')], String(doc.filename || `${packId}.md`), {
+        type: 'text/markdown',
+      })
+    )
+    files.value = seededFiles
+    urlText.value = ''
+    formData.value.simulationRequirement = String(seed.requirement || '')
+    activeStarterId.value = seed.pack_id
+    starterNotice.value = `Loaded "${seed.title}" (${seededFiles.length} source doc${seededFiles.length === 1 ? '' : 's'}). Review or edit below, then authorize to launch.`
+  } catch (exc) {
+    error.value = exc?.message || 'Could not load starter scenario.'
+  } finally {
+    loadingStarterId.value = ''
+  }
+}
+
+const runWebDiscovery = async () => {
+  const q = effectiveDiscoveryQuery.value
+  if (q.length < 3 || discovering.value) return
+  if (!discoveryQuery.value.trim()) discoveryQuery.value = q
+  discovering.value = true
+  discoveryError.value = ''
+  try {
+    const res = await discoverWebSources(q, 5)
+    const items = Array.isArray(res?.data?.sources) ? res.data.sources : []
+    discoveredSources.value = items
+    if (items.length === 0) {
+      discoveryError.value = 'No public articles matched that topic. Try a broader query or paste URLs directly.'
+      selectedDiscoveryUrls.value = []
+      return
+    }
+    const existing = new Set(parsedUrls.value)
+    selectedDiscoveryUrls.value = items
+      .filter(s => !existing.has(s.url))
+      .slice(0, 3)
+      .map(s => s.url)
+  } catch (exc) {
+    discoveryError.value = exc?.message || 'Web source discovery failed. Paste URLs manually instead.'
+    discoveredSources.value = []
+    selectedDiscoveryUrls.value = []
+  } finally {
+    discovering.value = false
+  }
+}
+
+const addSelectedDiscoveredUrls = () => {
+  if (!selectedDiscoveryUrls.value.length) return
+  const merged = Array.from(new Set([...parsedUrls.value, ...selectedDiscoveryUrls.value]))
+  urlText.value = merged.join('\n')
+  selectedDiscoveryUrls.value = []
+  showDiscovery.value = false
+}
 
 const estimateContext = computed(() => ({
   file_bytes: files.value.reduce((total, f) => total + (f.size || 0), 0),

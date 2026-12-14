@@ -29,6 +29,8 @@ from ..services.calibration_ledger import (
     record_case_outcome,
 )
 from ..services.embedding_benchmark import DEFAULT_QUERIES, run_embedding_benchmark
+from ..services.benchmark_packs import BenchmarkError, get_starter_pack_seed, list_benchmark_packs
+from ..services.web_discovery import WebDiscoveryError, discover_web_sources
 from ..services.text_processor import TextProcessor
 from ..storage.extraction_cache import ExtractionCache
 from ..storage.ner_extractor import NERExtractor
@@ -1585,6 +1587,57 @@ def reembed_graph(graph_id: str):
             "error": str(e),
             "traceback": traceback.format_exc()
         }), 500
+
+
+@graph_bp.route('/starter-packs', methods=['GET'])
+def list_starter_packs():
+    """List the 5 Open Starter Scenarios for 1-click loading on Home."""
+    return jsonify({
+        "success": True,
+        "data": {
+            "packs": list_benchmark_packs(),
+        },
+    })
+
+
+@graph_bp.route('/starter-packs/<pack_id>', methods=['GET'])
+def get_starter_pack(pack_id: str):
+    """Return seed documents and prompt framing for a single starter scenario."""
+    try:
+        seed = get_starter_pack_seed(pack_id)
+        return jsonify({
+            "success": True,
+            "data": seed,
+        })
+    except BenchmarkError as exc:
+        return jsonify({
+            "success": False,
+            "error": str(exc),
+        }), 404
+
+
+@graph_bp.route('/discover-sources', methods=['POST'])
+def discover_web_sources_endpoint():
+    """Discover candidate public web articles for a user topic/policy question."""
+    data = request.get_json(silent=True) or {}
+    query = data.get('query', '')
+    limit = data.get('limit', 5)
+    try:
+        result = discover_web_sources(query, limit=limit)
+        return jsonify({
+            "success": True,
+            "data": result,
+        })
+    except ValueError as exc:
+        return jsonify({
+            "success": False,
+            "error": str(exc),
+        }), 400
+    except WebDiscoveryError as exc:
+        return jsonify({
+            "success": False,
+            "error": str(exc),
+        }), 502
 
 
 @graph_bp.route('/delete/<graph_id>', methods=['DELETE'])

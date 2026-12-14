@@ -17,6 +17,8 @@ vi.mock('../api/report', () => ({
   getModelDiffProviders: mocks.getModelDiffProviders,
   runModelDiffComparison: mocks.runModelDiffComparison,
   getReportProgress: mocks.getReportProgress,
+  getModelConsensusBriefUrl: (left, right, format = 'md') =>
+    `/api/report/compare-models/brief?left=${encodeURIComponent(left)}&right=${encodeURIComponent(right)}&format=${format}`,
 }))
 
 function buildRouter(initialPath = '/compare-models') {
