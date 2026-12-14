@@ -2,14 +2,15 @@
   <div class="workbench-panel">
     <div class="scroll-container">
       <!-- Step 01: Ontology -->
-      <div class="step-card" :class="{ 'active': currentPhase === 0, 'completed': currentPhase > 0 }">
+      <div class="step-card" :class="{ 'active': currentPhase === 0 && !hasOntology && !hasError, 'completed': currentPhase > 0 || hasOntology }">
         <div class="card-header">
           <div class="step-info">
             <span class="step-num">01</span>
             <span class="step-title">Ontology Generation</span>
           </div>
           <div class="step-status">
-            <span v-if="currentPhase > 0" class="badge success">Completed</span>
+            <span v-if="currentPhase > 0 || hasOntology" class="badge success">Completed</span>
+            <span v-else-if="currentPhase === 0 && hasError" class="badge error">Failed</span>
             <span v-else-if="currentPhase === 0" class="badge processing">Generating</span>
             <span v-else class="badge pending">Waiting</span>
           </div>
@@ -22,7 +23,7 @@
           </p>
 
           <!-- Loading / Progress -->
-          <div v-if="currentPhase === 0 && ontologyProgress" class="progress-section">
+          <div v-if="currentPhase === 0 && ontologyProgress && !hasOntology && !hasError" class="progress-section">
             <div class="spinner-sm"></div>
             <span>{{ ontologyProgress.message || 'Analyzing documents...' }}</span>
           </div>
@@ -309,12 +310,15 @@ const staticDemoMode = isDemoMode(import.meta.env)
 
 const props = defineProps({
   currentPhase: { type: Number, default: 0 },
+  hasError: { type: Boolean, default: false },
   projectData: Object,
   ontologyProgress: Object,
   buildProgress: Object,
   graphData: Object,
   systemLogs: { type: Array, default: () => [] }
 })
+
+const hasOntology = computed(() => Boolean(props.projectData?.ontology?.entity_types?.length))
 
 const emit = defineEmits(['next-step', 'update-build-settings'])
 
@@ -591,6 +595,7 @@ watch(() => props.systemLogs.length, () => {
 }
 
 .badge.success { background: #E8F5E9; color: #2E7D32; }
+.badge.error { background: #FEF2F2; color: #B91C1C; }
 .badge.processing { background: #FF5722; color: #FFF; }
 .badge.accent { background: #FF5722; color: #FFF; }
 .badge.pending { background: #F5F5F5; color: #999; }
@@ -1068,6 +1073,12 @@ watch(() => props.systemLogs.length, () => {
   background: #FFFFFF;
   color: #111827;
   border: 1px solid #D1D5DB;
+}
+
+.action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .action-btn.secondary:hover:not(:disabled) {

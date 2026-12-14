@@ -399,6 +399,9 @@ class GraphBuilderService:
                 batch_episode_ids = self.storage.add_text_batch(graph_id, batch_chunks, **kwargs)
                 return batch_episode_ids, batch_profile, time.perf_counter() - t0
             except Exception as e:
+                from .workflow_execution import WorkflowHalt
+                if isinstance(e, WorkflowHalt):
+                    raise
                 last_error = e
                 elapsed = time.perf_counter() - t0
                 if attempt >= attempts - 1:

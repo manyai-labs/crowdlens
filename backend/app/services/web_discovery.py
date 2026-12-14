@@ -47,6 +47,8 @@ _SKIP_DOMAINS = frozenset({
     "news.ycombinator.com",
     "imgur.com",
     "i.imgur.com",
+    "apps.apple.com",
+    "play.google.com",
 })
 _SKIP_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mp3", ".zip", ".tar.gz", ".exe")
 

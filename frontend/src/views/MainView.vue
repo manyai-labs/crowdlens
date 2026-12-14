@@ -58,6 +58,7 @@
         <Step1GraphBuild 
           v-if="currentStep === 1"
           :currentPhase="currentPhase"
+          :hasError="Boolean(error)"
           :projectData="projectData"
           :ontologyProgress="ontologyProgress"
           :buildProgress="buildProgress"
@@ -254,13 +255,15 @@ const handleNewProject = async () => {
       addLog(`Ontology generated successfully for project ${res.data.project_id}`)
       await startBuildGraph()
     } else {
+      ontologyProgress.value = null
       error.value = res.error || 'Ontology generation failed'
       addLog(`Error generating ontology: ${error.value}`)
     }
   } catch (err) {
     if (isUnmounted) return
-    error.value = err.message
-    addLog(`Exception in handleNewProject: ${err.message}`)
+    ontologyProgress.value = null
+    error.value = err?.response?.data?.error || err.message
+    addLog(`Exception in handleNewProject: ${error.value}`)
   } finally {
     if (!isUnmounted) loading.value = false
   }
@@ -326,7 +329,7 @@ const startBuildGraph = async () => {
     if (isUnmounted) return
     if (res.success) {
       addLog(`Graph build task started. Task ID: ${res.data.task_id}`)
-      startGraphPolling({ intervalMs: 60000 })
+      startGraphPolling({ intervalMs: 15000, fetchImmediately: true })
       startPollingTask(res.data.task_id)
     } else {
       currentPhase.value = 0
@@ -408,7 +411,7 @@ const applyTaskSnapshot = async (task) => {
   } else if (task.status === 'failed' || task.status === 'cancelled') {
     stopPolling()
     stopGraphPolling()
-    error.value = task.message || task.error || 'Graph build failed'
+    error.value = task.error || task.message || 'Graph build failed'
     currentPhase.value = 0
     const project = await getProject(currentProjectId.value)
     if (isUnmounted) return

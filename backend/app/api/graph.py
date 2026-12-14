@@ -600,11 +600,11 @@ def generate_ontology():
                 try:
                     fetched = fetch_url(url)
                 except Exception as exc:
-                    logger.warning('URL source rejected: %s', type(exc).__name__)
-                    raise ValueError('A URL source was rejected; no partial source batch was accepted. ' + str(exc)) from None
+                    logger.warning('URL source rejected (%s): %s', url, type(exc).__name__)
+                    raise ValueError(f'A URL source was rejected ({url}); no partial source batch was accepted. {exc}') from None
                 text = TextProcessor.preprocess_text(fetched["text"])
                 if not text.strip():
-                    raise ValueError('URL source has no readable text; no partial batch was accepted.')
+                    raise ValueError(f'URL source has no readable text ({url}); no partial batch was accepted.')
                 display_name = f"{fetched['title']} ({fetched['url']})"
                 document_type = classify_document_type(fetched["title"], text).value
                 ontology_texts.append(text)
