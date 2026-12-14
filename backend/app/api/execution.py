@@ -408,6 +408,7 @@ def install_workflow_controls(app):
                            'stream.stream_task_progress', 'report.list_model_diff_candidates',
                            'report.compare_models_endpoint', 'report.compare_models_brief',
                            'report.export_report_slides', 'report.list_model_diff_providers',
+                           'report.list_judge_panel_presets', 'report.get_report_judge_panel',
                            'graph.list_starter_packs', 'graph.get_starter_pack',
                            'graph.list_templates', 'graph.get_template'}
             expensive = request.endpoint not in cheap_reads and request.method in {'GET', 'POST', 'PUT', 'PATCH'}

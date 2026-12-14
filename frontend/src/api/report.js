@@ -158,3 +158,28 @@ export const getModelConsensusBriefUrl = (left, right, format = 'md') => {
   const params = new URLSearchParams({ left, right, format })
   return `${base}/api/report/compare-models/brief?${params.toString()}`
 }
+
+/**
+ * Fetch the 6 built-in analytical judges and 6 pre-made panel presets.
+ */
+export const getJudgePanelPresets = () => {
+  return service.get('/api/report/judge-panel/presets')
+}
+
+/**
+ * Fetch saved AI Judge Panel verdict and any active run task for a report.
+ * @param {string} reportId
+ */
+export const getReportJudgePanel = (reportId) => {
+  return service.get(`/api/report/${encodeURIComponent(reportId)}/judge-panel`)
+}
+
+/**
+ * Convene a 2-stage (or 3-stage with Rebuttal Round) AI Judge Panel on a completed report.
+ * @param {string} reportId
+ * @param {Object} data - { preset_id?, judge_ids?, enable_rebuttal?, confirmed: true, max_requests?, max_seconds?, request_key? }
+ */
+export const runReportJudgePanel = (reportId, data) => {
+  const payload = { ...data, request_key: data.request_key ?? crypto.randomUUID() }
+  return service.post(`/api/report/${encodeURIComponent(reportId)}/judge-panel/run`, payload)
+}
