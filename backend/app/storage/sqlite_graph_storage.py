@@ -1154,8 +1154,22 @@ class SqliteGraphStorage(GraphStorage):
                     FROM relations
                     WHERE graph_id = ? AND source_uuid = ? AND target_uuid = ?
                       AND name = ? AND fact = ?
+                      AND COALESCE(case_id, '') = ?
+                      AND COALESCE(case_version_id, '') = ?
+                      AND COALESCE(document_id, '') = ?
+                      AND COALESCE(filename, '') = ?
                     """,
-                    (graph_id, source_uuid, target_uuid, rel["name"], rel["fact"]),
+                    (
+                        graph_id,
+                        source_uuid,
+                        target_uuid,
+                        rel["name"],
+                        rel["fact"],
+                        rel["case_id"] or "",
+                        rel["case_version_id"] or "",
+                        rel["document_id"] or "",
+                        rel["filename"] or "",
+                    ),
                 ).fetchone()
                 if existing_rel:
                     merged_episodes = list(dict.fromkeys(

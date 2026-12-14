@@ -89,16 +89,26 @@ def test_sqlite_graph_storage_deduplicates_relations_on_incremental_retry(tmp_pa
         },
     )
 
-    # Simulate an initial batch write followed by an incremental retry replaying the exact same chunk
-    storage.add_text_batch(graph_id, ["OpenAI tests ads inside ChatGPT free tier."])
+    # Simulate an initial batch write followed by an incremental retry replaying the exact same document chunk
+    doc_a = [{"document_id": "doc_a", "filename": "launch_announcement.md", "chunk_index": 0}]
+    storage.add_text_batch(graph_id, ["OpenAI tests ads inside ChatGPT free tier."], chunk_metadata=doc_a)
     g1 = storage.get_graph_data(graph_id)
     assert g1["node_count"] == 2
     assert g1["edge_count"] == 1
 
-    storage.add_text_batch(graph_id, ["OpenAI tests ads inside ChatGPT free tier."])
+    storage.add_text_batch(graph_id, ["OpenAI tests ads inside ChatGPT free tier."], chunk_metadata=doc_a)
     g2 = storage.get_graph_data(graph_id)
     assert g2["node_count"] == 2
-    assert g2["edge_count"] == 1  # Must stay 1, never double to 2!
+    assert g2["edge_count"] == 1  # Must stay 1 for same-document retry, never double to 2!
+
+    # A second distinct document corroborating the same fact must preserve its own provenance edge
+    doc_b = [{"document_id": "doc_b", "filename": "analyst_review.md", "chunk_index": 0}]
+    storage.add_text_batch(graph_id, ["OpenAI tests ads inside ChatGPT free tier."], chunk_metadata=doc_b)
+    g3 = storage.get_graph_data(graph_id)
+    assert g3["node_count"] == 2
+    assert g3["edge_count"] == 2
+    filenames = {edge.get("provenance", {}).get("filename") for edge in g3["edges"]}
+    assert filenames == {"launch_announcement.md", "analyst_review.md"}
 
 
 def test_web_discovery_skips_app_store_listings(monkeypatch):
