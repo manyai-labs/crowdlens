@@ -288,7 +288,7 @@
         <section v-if="diff.consensus_brief" class="panel-card consensus-brief-card" aria-label="Multi-model consensus brief">
           <div class="section-head">
             <div>
-              <h2>Multi-Model Consensus Brief</h2>
+              <h2>{{ diff.consensus_brief.comparison_kind === 'same_model_rerun' ? 'Same-Model Rerun Brief' : 'Multi-Model Consensus Brief' }}</h2>
               <p class="brief-band-sub">{{ diff.consensus_brief.band_label }}</p>
             </div>
             <div class="brief-export-actions">
@@ -328,6 +328,12 @@
           </div>
 
           <p class="brief-verdict">{{ diff.consensus_brief.executive_verdict }}</p>
+
+          <div v-if="diff.consensus_brief.scope_caveats?.length" class="brief-caveats" role="note">
+            <p v-for="(caveat, idx) in diff.consensus_brief.scope_caveats" :key="`cav-${idx}`">
+              <strong>Scope caveat:</strong> {{ caveat }}
+            </p>
+          </div>
 
           <div class="brief-columns">
             <div class="brief-col brief-col-agree">
@@ -651,13 +657,20 @@ function downloadDemoBrief(format) {
     const aHtml = (b.agreements || []).map(x => `<li><strong>${escHtml(x.title)}</strong>: ${escHtml(x.detail)}</li>`).join('')
     const dHtml = (b.divergences || []).map(x => `<li><strong>${escHtml(x.title)}</strong>: ${escHtml(x.detail)}</li>`).join('')
     const cHtml = (b.recommended_checks || []).map(x => `<li>${escHtml(x)}</li>`).join('')
-    content = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(b.title)}</title></head><body style="font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 20px;line-height:1.55;"><h1>${escHtml(b.title)}</h1><p><strong>Consensus: ${b.consensus_score}/100 (${escHtml(b.band_label)})</strong></p><p>${escHtml(b.executive_verdict)}</p><h2>High-Confidence Agreements</h2><ul>${aHtml}</ul><h2>Key Divergences</h2><ul>${dHtml}</ul><h2>Recommended Checks</h2><ol>${cHtml}</ol><p style="color:#5E5E62;font-size:12px;">${escHtml(b.honesty_notice)}</p></body></html>`
+    const cavHtml = (b.scope_caveats || []).length
+      ? `<h2>Comparison Scope Caveats</h2><ul>${b.scope_caveats.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>`
+      : ''
+    content = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(b.title)}</title></head><body style="font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 20px;line-height:1.55;"><h1>${escHtml(b.title)}</h1><p><strong>Score: ${b.consensus_score}/100 (${escHtml(b.band_label)})</strong></p><p>${escHtml(b.executive_verdict)}</p>${cavHtml}<h2>High-Confidence Agreements</h2><ul>${aHtml}</ul><h2>Key Divergences</h2><ul>${dHtml}</ul><h2>Recommended Checks</h2><ol>${cHtml}</ol><p style="color:#5E5E62;font-size:12px;">${escHtml(b.honesty_notice)}</p></body></html>`
   } else {
+    const caveatLines = (b.scope_caveats || []).length
+      ? ['', '## Comparison Scope Caveats', ...b.scope_caveats.map(x => `- ${x}`)]
+      : []
     const lines = [
       `# ${b.title}`,
       '',
-      `> **Consensus Score:** \`${b.consensus_score}/100\` — **${b.band_label}**`,
+      `> **Score:** \`${b.consensus_score}/100\` — **${b.band_label}**`,
       `> ${b.executive_verdict}`,
+      ...caveatLines,
       '',
       '## High-Confidence Agreements',
       ...(b.agreements || []).map(x => `- **${x.title}:** ${x.detail}`),
@@ -1653,6 +1666,26 @@ onUnmounted(() => {
   color: #1C1B1B;
   font-size: 0.9rem;
   line-height: 1.55;
+}
+
+.brief-caveats {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-left: 3px solid #B45309;
+  color: #78350F;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.brief-caveats p {
+  margin: 0;
+}
+
+.brief-caveats p + p {
+  margin-top: 4px;
 }
 
 .brief-columns {

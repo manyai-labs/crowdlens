@@ -171,7 +171,7 @@ def _search_tavily(
     for row in payload.get("results") or []:
         if not isinstance(row, dict):
             continue
-        url = str(row.get("url") or "").strip()
+        url = str(row.get("url") or "").strip().replace(",", "%2C")
         if not _is_usable_article_url(url):
             continue
         domain = (urlparse(url).hostname or "").lower().removeprefix("www.")
@@ -201,7 +201,7 @@ def _search_hn_algolia(
     for hit in payload.get("hits") or []:
         if not isinstance(hit, dict):
             continue
-        url = str(hit.get("url") or "").strip()
+        url = str(hit.get("url") or "").strip().replace(",", "%2C")
         if not _is_usable_article_url(url):
             continue
         domain = (urlparse(url).hostname or "").lower().removeprefix("www.")
@@ -253,7 +253,7 @@ def _search_wikipedia(
         title = str(row.get("title") or "").strip()
         if not title:
             continue
-        slug = quote(title.replace(" ", "_"), safe="()_-.,'")
+        slug = quote(title.replace(" ", "_"), safe="()_-.'")
         url = f"https://en.wikipedia.org/wiki/{slug}"
         if not _is_usable_article_url(url):
             continue

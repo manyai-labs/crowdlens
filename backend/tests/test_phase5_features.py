@@ -284,3 +284,90 @@ def test_consensus_brief_synthesis_and_exports(client, monkeypatch):
 
     same_id = client.get(f"/api/report/compare-models/brief?left={left.report_id}&right={left.report_id}&format=md")
     assert same_id.status_code == 400
+
+
+def test_wikipedia_urls_encode_commas_for_url_parser(monkeypatch):
+    from app.utils.url_fetcher import parse_urls
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+
+    def fake_fetcher(url, **kwargs):
+        if "hn.algolia.com" in url:
+            return {"hits": []}
+        return {
+            "query": {
+                "search": [
+                    {
+                        "title": "Washington, D.C.",
+                        "snippet": "Capital of the United States.",
+                        "timestamp": "2026-10-05T12:00:00Z",
+                    }
+                ]
+            }
+        }
+
+    result = discover_web_sources("Washington DC zoning", limit=3, fetcher=fake_fetcher)
+    assert len(result["sources"]) == 1
+    wiki_url = result["sources"][0]["url"]
+    assert "," not in wiki_url
+    assert wiki_url == "https://en.wikipedia.org/wiki/Washington%2C_D.C."
+    assert parse_urls(wiki_url) == [wiki_url]
+
+
+def test_consensus_brief_matches_normalized_modal_key_and_same_model_caveats(monkeypatch):
+    left = _make_sample_report(
+        "report_norm_a",
+        provider="venice",
+        model="deepseek-v4-1-flash",
+        title="Rerun A",
+        probs=[
+            {"outcome": "Base case", "probability": 0.20},
+            {"outcome": "Upside case", "probability": 0.80},
+        ],
+        body="Enterprise Buyers endorse the plan [doc_1].",
+    )
+    right = _make_sample_report(
+        "report_norm_b",
+        provider="venice",
+        model="deepseek-v4-1-flash",
+        title="Rerun B",
+        probs=[
+            {"outcome": "Base scenario", "probability": 0.30},
+            {"outcome": "Upside scenario", "probability": 0.70},
+        ],
+        body="Enterprise Buyers endorse the plan [doc_1].",
+    )
+
+    monkeypatch.setattr(
+        ReportManager,
+        "get_report",
+        classmethod(lambda cls, rid: left if rid == left.report_id else (right if rid == right.report_id else None)),
+    )
+    monkeypatch.setattr(
+        "app.services.model_diff_service._load_simulation_stakeholder_names",
+        lambda sim_id: ["Enterprise Buyers"],
+    )
+
+    diff = compare_reports(left.report_id, right.report_id)
+    brief = diff["consensus_brief"]
+
+    # Normalized modal lookup uses upside (80% & 70% -> 75.0%), NOT base (20% & 30% -> 25.0%)
+    modal_item = next(a for a in brief["agreements"] if a["category"] == "forecast")
+    assert "75.0%" in modal_item["detail"]
+    assert "25.0%" not in modal_item["detail"]
+
+    # Same-model caveats preserved in payload, Markdown, and HTML
+    assert brief["comparison_kind"] == "same_model_rerun"
+    assert "Same-Model Rerun" in brief["title"]
+    assert "Same-Model Rerun" in brief["band_label"]
+    assert "Cross-Model Consensus" not in brief["band_label"]
+    assert any("Same-model rerun" in c for c in brief["scope_caveats"])
+
+    md = render_consensus_brief_markdown(diff)
+    assert "## Comparison Scope Caveats" in md
+    assert "Same-model rerun" in md
+
+    html_doc = render_consensus_brief_html(diff)
+    assert "Comparison Scope Caveats" in html_doc
+    assert "Same-model rerun" in html_doc
+
