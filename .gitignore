@@ -64,3 +64,28 @@ backend/venv311/
 .worktrees/
 
 .superpowers/
+
+# Website Hostinger build & deploy zip
+website/dist-hostinger/
+website/crowdlens-hostinger-deploy.zip
+
+# Private legal documents, personal files & local runtime data
+*.pdf
+*.doc
+*.docx
+*.rtf
+*.odt
+*.eml
+*.msg
+*.db
+*.db-wal
+*.db-shm
+*.db.tasks.lock
+*.sqlite
+*.sqlite3
+*.crowdlens.zip
+log/
+legal/
+legal-docs/
+private/
+

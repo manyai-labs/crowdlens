@@ -321,17 +321,17 @@ def test_focused_creation_save_and_request_key_conflict(app):
     from evidence_draft_samples import SCOPE
     from test_focused_correction import CORRECTION, Sources
     parent = ReportManager.get_report('report_root')
-    parent.outline.sections[0].content = 'Alex denies signing in the May 29, 2025 affidavit.'
+    parent.outline.sections[0].content = 'Alex denies signing in the April 14, 2026 affidavit.'
     ReportManager.save_report(parent)
     app.extensions['neo4j_storage'] = Sources()
-    app.extensions['evidence_llm_factory'] = lambda _: SimpleNamespace(model='synthetic', chat_json=lambda *a, **kw: {'outcome':'supported','detail':'The same affidavit is dated 2023 in the original notice.'})
+    app.extensions['evidence_llm_factory'] = lambda _: SimpleNamespace(model='synthetic', chat_json=lambda *a, **kw: {'outcome':'supported','detail':'The same affidavit is dated 2025 in the original notice.'})
     client = app.test_client()
     url = '/api/report/report_root/evidence-proposals'
     body = {'section_index': 1, 'request_key': 'focused-api', 'focused_correction': CORRECTION}
     created = client.post(url, json=body)
     assert created.status_code == 202
     identifier = created.json['data']['proposal_id']
-    changed = {**body, 'focused_correction': {**CORRECTION, 'old_text': 'May 29, 2024'}}
+    changed = {**body, 'focused_correction': {**CORRECTION, 'old_text': 'April 14, 2024'}}
     assert client.post(url, json=changed).status_code == 409
     proposal = terminal(client, identifier)
     assert proposal['state'] == 'ready'
@@ -344,7 +344,7 @@ def test_focused_creation_save_and_request_key_conflict(app):
     accepted = client.post(url+f'/{identifier}/accept', json={'proposal_digest':proposal['proposal_digest']})
     assert accepted.status_code == 200, accepted.json
     revision = ReportManager.get_report(accepted.json['data']['report_id'])
-    assert 'May 29, 2023' in revision.outline.sections[0].content
+    assert 'April 14, 2025' in revision.outline.sections[0].content
     assert revision.outline.summary == parent.outline.summary
 
 

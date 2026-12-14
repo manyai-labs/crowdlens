@@ -356,26 +356,24 @@ Conditional completion (2026-10-05): server-owned complete source excerpts avoid
 
 ### Complete PDF page retrieval (2026-10-06)
 
-[Implementation and live verification](tasks/2026-10-06-pdf-page-retrieval.md) adds bounded complete-page windows with original chunk hashes/offsets and exact server-owned page extracts under proposal policy v9. Page and omitted-fragment limits stay visible; page completeness does not establish semantic or document completeness. Final check passes 706 backend and 73 frontend tests plus the build. The private-record browser retry passes the former conditional-excerpt gate, then blocks four model quotation mismatches; Keep original retains the unchanged parent. No child revision or factual certification was produced. Next: ordinary claim/quotation reliability and independent source review.
+Proposal policy v9 adds bounded complete-page windows with original chunk hashes/offsets and exact server-owned page extracts. Page and omitted-fragment limits stay visible; page completeness does not establish semantic or document completeness.
 
 
 ### Exact quotation recovery (2026-10-06)
 
-[Implementation and verification](tasks/2026-10-06-claim-quotation-recovery.md) adds unique whitespace-only source-quote projection and one counted substantive ledger correction under proposal policy v10. Original character offsets, raw failures, source-first audits and fail-closed coverage gates remain intact. Final check: 713 backend and 73 frontend tests plus build. Retained replay resolves three whitespace mismatches while blocking one genuine mismatch. The fresh private-record browser proposal passes claim/quote linkage after correction, then blocks 19 omitted claims; no semantic audit or revision acceptance occurred. Next: complete claim-to-paragraph rendering, followed by source audit and independent factual review.
+Proposal policy v10 adds unique whitespace-only source-quote projection and one counted substantive ledger correction. Original character offsets, raw failures, source-first audits and fail-closed coverage gates remain intact.
 
 ### Complete claim rendering (2026-10-06)
 
-Policy v11 appends each omitted ledger claim verbatim to a structurally valid draft, retaining its kind, citation linkage, and digest-protected provenance. The ordinary source-first audit still controls readiness. Invalid drafts and paragraph-cap overflow remain blocked; acceptance independently rechecks all ledger IDs. See [verification receipt](tasks/2026-10-06-claim-coverage.md).
+Policy v11 appends each omitted ledger claim verbatim to a structurally valid draft, retaining its kind, citation linkage, and digest-protected provenance. The ordinary source-first audit still controls readiness. Invalid drafts and paragraph-cap overflow remain blocked; acceptance independently rechecks all ledger IDs.
 
 ### Retrieved-source accounting (2026-10-06)
 
-Policy v12 requires explicit accounting for every admitted source window, with one shared quotation/coverage correction and digest-protected exclusion reasons. Invalid ledgers fail before coverage checks. Both material claims and claimed irrelevance face the same source-first audit, and acceptance rechecks the coverage contract. This is bounded packet coverage, not exhaustive PDF coverage. See [verification receipt](tasks/2026-10-06-source-accounting.md).
+Policy v12 requires explicit accounting for every admitted source window, with one shared quotation/coverage correction and digest-protected exclusion reasons. Invalid ledgers fail before coverage checks. Both material claims and claimed irrelevance face the same source-first audit, and acceptance rechecks the coverage contract. This is bounded packet coverage, not exhaustive PDF coverage.
 
-### Whole-report rebuild (2026-10-06)
+### Whole-report rebuild & source audit (2026-10-06 to 2026-10-07)
 
-The existing full regeneration action rebuilt a separate five-section legal report and fresh global summary from the linked sources and completed simulation after explicit broader user authorization. Persisted original and forecast values were preserved; the new candidate is `needs_review`. This resolves the summary scope choice, not factual review. See [browser and persistence receipt](tasks/2026-10-06-full-report-rebuild.md).
-
-Whole-report source audit (2026-10-07): corrected verified source omissions and overstatements, retained the original and frozen scenario numbers, and added bounded source prioritization, document-ID validation and legal scenario display limits. Final local validation passes 807 tests/build; dependency audits are clean. The private candidate remains `needs_review`. See [audit receipt](tasks/2026-10-07-full-report-audit.md).
+Full report regeneration creates a separate multi-section report and global summary from linked sources while preserving persisted originals and frozen forecast values; rebuilt candidates stay `needs_review`. Bounded source prioritization, document-ID validation, and scenario display limits apply across legal-mode reports.
 
 Evidence-only reporting (2026-10-10): `POST /api/report/generate` accepts an
 explicit boolean `evidence_only`. The saved choice bypasses forecast synthesis,
