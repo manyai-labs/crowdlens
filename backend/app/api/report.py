@@ -21,6 +21,8 @@ from ..services.model_diff_service import (
     compare_reports,
     list_comparable_reports,
     list_configured_comparison_providers,
+    render_consensus_brief_html,
+    render_consensus_brief_markdown,
     resolve_provider_credentials,
 )
 from ..services.forecasting import (
@@ -699,6 +701,48 @@ def compare_models_endpoint():
         return jsonify({"success": False, "error": str(e)}), 404
     except Exception as e:
         logger.error(f"Failed to compare reports: {str(e)}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@report_bp.route('/compare-models/brief', methods=['GET'])
+def compare_models_brief():
+    """Export a deterministic Multi-Model Consensus Brief as Markdown, HTML, or JSON."""
+    left_id = (request.args.get('left') or '').strip()
+    right_id = (request.args.get('right') or '').strip()
+    fmt = (request.args.get('format') or 'md').strip().lower()
+    if fmt not in {'md', 'markdown', 'html', 'json'}:
+        return jsonify({"success": False, "error": "Unsupported format; use md, html, or json."}), 400
+    try:
+        diff = compare_reports(left_id, right_id)
+        safe_left = "".join(c for c in left_id if c.isalnum() or c in ('-', '_'))[:32] or 'left'
+        safe_right = "".join(c for c in right_id if c.isalnum() or c in ('-', '_'))[:32] or 'right'
+        if fmt == 'json':
+            return jsonify({"success": True, "data": diff.get("consensus_brief")})
+        if fmt == 'html':
+            html_text = render_consensus_brief_html(diff)
+            resp = Response(html_text, status=200, content_type='text/html; charset=utf-8')
+            resp.headers['Content-Disposition'] = (
+                f'attachment; filename="consensus-brief-{safe_left}-vs-{safe_right}.html"'
+            )
+            return resp
+        md_text = render_consensus_brief_markdown(diff)
+        resp = Response(md_text, status=200, content_type='text/markdown; charset=utf-8')
+        resp.headers['Content-Disposition'] = (
+            f'attachment; filename="consensus-brief-{safe_left}-vs-{safe_right}.md"'
+        )
+        return resp
+    except ValueError as e:
+        code = str(e)
+        message = (
+            "Select two different reports to compare."
+            if code == "same_report_id"
+            else "Both 'left' and 'right' report IDs are required."
+        )
+        return jsonify({"success": False, "error": message, "code": code}), 400
+    except FileNotFoundError as e:
+        return jsonify({"success": False, "error": str(e)}), 404
+    except Exception as e:
+        logger.error(f"Failed to build consensus brief: {str(e)}")
         return jsonify({"success": False, "error": str(e)}), 500
 
 

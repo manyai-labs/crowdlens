@@ -284,6 +284,93 @@
           </div>
         </section>
 
+        <!-- Multi-Model Consensus Brief -->
+        <section v-if="diff.consensus_brief" class="panel-card consensus-brief-card" aria-label="Multi-model consensus brief">
+          <div class="section-head">
+            <div>
+              <h2>{{ diff.consensus_brief.comparison_kind === 'same_model_rerun' ? 'Same-Model Rerun Brief' : 'Multi-Model Consensus Brief' }}</h2>
+              <p class="brief-band-sub">{{ diff.consensus_brief.band_label }}</p>
+            </div>
+            <div class="brief-export-actions">
+              <a
+                v-if="!staticDemoMode"
+                class="btn-outline brief-export-btn"
+                :href="briefMarkdownUrl"
+                download
+              >
+                Export Brief (.md)
+              </a>
+              <button
+                v-else
+                type="button"
+                class="btn-outline brief-export-btn"
+                @click="downloadDemoBrief('md')"
+              >
+                Export Brief (.md)
+              </button>
+              <a
+                v-if="!staticDemoMode"
+                class="btn-primary brief-export-btn"
+                :href="briefHtmlUrl"
+                download
+              >
+                Export Executive Brief (.html)
+              </a>
+              <button
+                v-else
+                type="button"
+                class="btn-primary brief-export-btn"
+                @click="downloadDemoBrief('html')"
+              >
+                Export Executive Brief (.html)
+              </button>
+            </div>
+          </div>
+
+          <p class="brief-verdict">{{ diff.consensus_brief.executive_verdict }}</p>
+
+          <div v-if="diff.consensus_brief.scope_caveats?.length" class="brief-caveats" role="note">
+            <p v-for="(caveat, idx) in diff.consensus_brief.scope_caveats" :key="`cav-${idx}`">
+              <strong>Scope caveat:</strong> {{ caveat }}
+            </p>
+          </div>
+
+          <div class="brief-columns">
+            <div class="brief-col brief-col-agree">
+              <h3>High-Confidence Agreements ({{ diff.consensus_brief.agreements?.length || 0 }})</h3>
+              <ul v-if="diff.consensus_brief.agreements?.length" class="brief-list">
+                <li v-for="(item, idx) in diff.consensus_brief.agreements" :key="`a-${idx}`">
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ item.detail }}</span>
+                </li>
+              </ul>
+              <p v-else class="brief-empty">No overlapping high-confidence signals recorded.</p>
+            </div>
+
+            <div class="brief-col brief-col-diverge">
+              <h3>Key Divergences &amp; Fault Lines ({{ diff.consensus_brief.divergences?.length || 0 }})</h3>
+              <ul v-if="diff.consensus_brief.divergences?.length" class="brief-list">
+                <li v-for="(item, idx) in diff.consensus_brief.divergences" :key="`d-${idx}`">
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ item.detail }}</span>
+                </li>
+              </ul>
+              <p v-else class="brief-empty">No major forecast, stance, or grounding divergences flagged.</p>
+            </div>
+          </div>
+
+          <div v-if="diff.consensus_brief.recommended_checks?.length" class="brief-checks">
+            <h3>Recommended Next Source Checks</h3>
+            <ol>
+              <li v-for="(check, idx) in diff.consensus_brief.recommended_checks" :key="`c-${idx}`">
+                {{ check }}
+              </li>
+            </ol>
+          </div>
+
+          <p class="brief-honesty">{{ diff.consensus_brief.honesty_notice }}</p>
+        </section>
+
         <!-- Model-Sensitivity Alerts -->
         <section v-if="diff.alerts?.length" class="alerts-stack" aria-label="Model sensitivity alerts">
           <div
@@ -503,6 +590,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   compareModels,
+  getModelConsensusBriefUrl,
   getModelDiffCandidates,
   getModelDiffProviders,
   getReportProgress,
@@ -544,6 +632,67 @@ let isUnmounted = false
 const activeProviderObj = computed(() => providers.value.find((p) => p.provider === runProvider.value) || null)
 const activeProviderLabel = computed(() => activeProviderObj.value?.label || runProvider.value || 'provider')
 const activeSuggestedModels = computed(() => activeProviderObj.value?.suggested_models || [])
+const briefMarkdownUrl = computed(() =>
+  diff.value ? getModelConsensusBriefUrl(diff.value.left.report_id, diff.value.right.report_id, 'md') : '#'
+)
+const briefHtmlUrl = computed(() =>
+  diff.value ? getModelConsensusBriefUrl(diff.value.left.report_id, diff.value.right.report_id, 'html') : '#'
+)
+
+function downloadDemoBrief(format) {
+  if (!diff.value?.consensus_brief) return
+  const b = diff.value.consensus_brief
+  const escHtml = (v) =>
+    String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+  let content = ''
+  let mime = 'text/markdown;charset=utf-8'
+  let ext = 'md'
+  if (format === 'html') {
+    ext = 'html'
+    mime = 'text/html;charset=utf-8'
+    const aHtml = (b.agreements || []).map(x => `<li><strong>${escHtml(x.title)}</strong>: ${escHtml(x.detail)}</li>`).join('')
+    const dHtml = (b.divergences || []).map(x => `<li><strong>${escHtml(x.title)}</strong>: ${escHtml(x.detail)}</li>`).join('')
+    const cHtml = (b.recommended_checks || []).map(x => `<li>${escHtml(x)}</li>`).join('')
+    const cavHtml = (b.scope_caveats || []).length
+      ? `<h2>Comparison Scope Caveats</h2><ul>${b.scope_caveats.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>`
+      : ''
+    content = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escHtml(b.title)}</title></head><body style="font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 20px;line-height:1.55;"><h1>${escHtml(b.title)}</h1><p><strong>Score: ${b.consensus_score}/100 (${escHtml(b.band_label)})</strong></p><p>${escHtml(b.executive_verdict)}</p>${cavHtml}<h2>High-Confidence Agreements</h2><ul>${aHtml}</ul><h2>Key Divergences</h2><ul>${dHtml}</ul><h2>Recommended Checks</h2><ol>${cHtml}</ol><p style="color:#5E5E62;font-size:12px;">${escHtml(b.honesty_notice)}</p></body></html>`
+  } else {
+    const caveatLines = (b.scope_caveats || []).length
+      ? ['', '## Comparison Scope Caveats', ...b.scope_caveats.map(x => `- ${x}`)]
+      : []
+    const lines = [
+      `# ${b.title}`,
+      '',
+      `> **Score:** \`${b.consensus_score}/100\` — **${b.band_label}**`,
+      `> ${b.executive_verdict}`,
+      ...caveatLines,
+      '',
+      '## High-Confidence Agreements',
+      ...(b.agreements || []).map(x => `- **${x.title}:** ${x.detail}`),
+      '',
+      '## Key Divergences & Fault Lines',
+      ...(b.divergences || []).map(x => `- **${x.title}:** ${x.detail}`),
+      '',
+      '## Recommended Next Source Checks',
+      ...(b.recommended_checks || []).map((x, i) => `${i + 1}. ${x}`),
+      '',
+      `_${b.honesty_notice}_`,
+    ]
+    content = lines.join('\n')
+  }
+  const blob = new Blob([content], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `consensus-brief-${diff.value.left.report_id}-vs-${diff.value.right.report_id}.${ext}`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 const canLaunchComparison = computed(
   () =>
     Boolean(
@@ -1476,7 +1625,157 @@ onUnmounted(() => {
   line-height: 1.65;
 }
 
+/* Multi-Model Consensus Brief */
+.consensus-brief-card {
+  border-top: 3px solid #0D0E11;
+}
+
+.brief-band-sub {
+  margin: 3px 0 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: #5E5E62;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.brief-export-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.brief-export-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.brief-verdict {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #FAF8F7;
+  border: 1px solid rgba(28, 27, 27, 0.08);
+  color: #1C1B1B;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.brief-caveats {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-left: 3px solid #B45309;
+  color: #78350F;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.brief-caveats p {
+  margin: 0;
+}
+
+.brief-caveats p + p {
+  margin-top: 4px;
+}
+
+.brief-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.brief-col {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid rgba(28, 27, 27, 0.10);
+}
+
+.brief-col-agree {
+  border-left: 3px solid #005DAA;
+  background: #FAFCFF;
+}
+
+.brief-col-diverge {
+  border-left: 3px solid #D83900;
+  background: #FFFCFA;
+}
+
+.brief-col h3,
+.brief-checks h3 {
+  margin: 0 0 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #374151;
+}
+
+.brief-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 0.84rem;
+}
+
+.brief-list li strong {
+  display: block;
+  color: #1C1B1B;
+  margin-bottom: 2px;
+}
+
+.brief-list li span {
+  color: #5E5E62;
+  line-height: 1.45;
+}
+
+.brief-empty {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #5E5E62;
+}
+
+.brief-checks {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #F6F3F2;
+  border: 1px solid rgba(28, 27, 27, 0.08);
+  margin-bottom: 10px;
+}
+
+.brief-checks ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.82rem;
+  color: #1C1B1B;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brief-honesty {
+  margin: 0;
+  font-size: 0.74rem;
+  color: #5E5E62;
+  line-height: 1.45;
+}
+
 @media (max-width: 820px) {
+  .brief-columns { grid-template-columns: 1fr; }
   .compare-header {
     height: auto;
     min-height: 60px;

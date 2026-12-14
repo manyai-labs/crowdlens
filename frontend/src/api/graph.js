@@ -247,3 +247,37 @@ export function getCalibrationLedger(limit = 200) {
     params: { limit }
   })
 }
+
+/**
+ * List the 5 Open Starter Scenarios for 1-click loading on Home.
+ */
+export function listStarterPacks() {
+  return service({
+    url: '/api/graph/starter-packs',
+    method: 'get'
+  })
+}
+
+/**
+ * Fetch seed documents and prompt framing for a single Starter Scenario pack.
+ * @param {string} packId
+ */
+export function getStarterPack(packId) {
+  return service({
+    url: `/api/graph/starter-packs/${encodeURIComponent(packId)}`,
+    method: 'get'
+  })
+}
+
+/**
+ * Discover candidate public web articles for a user topic or policy question.
+ * @param {string} query
+ * @param {number} limit
+ */
+export function discoverWebSources(query, limit = 5) {
+  return service({
+    url: '/api/graph/discover-sources',
+    method: 'post',
+    data: { query, limit }
+  })
+}
