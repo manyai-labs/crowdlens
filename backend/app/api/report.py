@@ -25,6 +25,10 @@ from ..services.model_diff_service import (
     render_consensus_brief_markdown,
     resolve_provider_credentials,
 )
+from ..services.slide_deck_exporter import (
+    render_consensus_slide_deck_html,
+    render_report_slide_deck_html,
+)
 from ..services.forecasting import (
     infer_report_mode_from_forecast,
     is_qualitative_only_requirement,
@@ -682,6 +686,273 @@ def run_model_diff_comparison():
     }), 202
 
 
+@report_bp.route('/compare-models/run-parallel', methods=['POST'])
+def run_parallel_model_comparison():
+    """Launch two configured LLM models concurrently on the same simulation for an automatic Consensus Brief."""
+    import uuid
+    from ..services.workflow_execution import WorkflowHalt, execution_scope
+    from ..services.workspace import register
+
+    data = request.get_json(silent=True) or {}
+    source_report_id = str(data.get("source_report_id") or "").strip()
+    targets = data.get("targets")
+    confirmed = data.get("confirmed") is True
+    report_depth = normalize_report_depth(data.get("report_depth") or "fast")
+
+    if not confirmed:
+        return jsonify({"success": False, "error": "Explicit workflow confirmation (confirmed: true) is required."}), 400
+    if not source_report_id:
+        return jsonify({"success": False, "error": "source_report_id is required."}), 400
+    if not isinstance(targets, list) or len(targets) != 2:
+        return jsonify({"success": False, "error": "Exactly two model targets are required for parallel comparison."}), 400
+
+    source_report = ReportManager.get_report(source_report_id)
+    if not source_report:
+        return jsonify({"success": False, "error": f"Report does not exist: {source_report_id}"}), 404
+
+    resolved_targets = []
+    for idx, raw_target in enumerate(targets):
+        if not isinstance(raw_target, dict):
+            return jsonify({"success": False, "error": f"Target {idx + 1} must be an object with provider and model."}), 400
+        provider = str(raw_target.get("provider") or "").strip().lower()
+        model = str(raw_target.get("model") or "").strip()
+        try:
+            creds = resolve_provider_credentials(provider)
+        except ValueError as exc:
+            return jsonify({"success": False, "error": str(exc)}), 400
+        resolved_model = model or creds["default_model"]
+        if not resolved_model or len(resolved_model) > 200:
+            return jsonify({"success": False, "error": f"Invalid model name for target {idx + 1}."}), 400
+        resolved_targets.append({
+            "side": "left" if idx == 0 else "right",
+            "creds": creds,
+            "model": resolved_model,
+        })
+
+    if (
+        resolved_targets[0]["creds"]["provider"] == resolved_targets[1]["creds"]["provider"]
+        and resolved_targets[0]["model"] == resolved_targets[1]["model"]
+    ):
+        return jsonify({
+            "success": False,
+            "error": "Select two different providers or models for a parallel cross-model run.",
+        }), 400
+
+    try:
+        total_max_requests = int(data.get("max_requests") or 24)
+        max_seconds = int(data.get("max_seconds") or 300)
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "max_requests and max_seconds must be integers."}), 400
+    total_max_requests = max(6, min(total_max_requests, 120))
+    per_run_requests = max(3, total_max_requests // 2)
+    max_seconds = max(30, min(max_seconds, 900))
+
+    storage = current_app.extensions.get("neo4j_storage")
+    if not storage:
+        return jsonify({"success": False, "error": "GraphStorage not initialized"}), 503
+
+    batch_id = f"batch_{uuid.uuid4().hex[:12]}"
+    request_key = str(data.get("request_key") or f"xpair_{uuid.uuid4().hex[:12]}").strip()[:100]
+    ledger = current_app.extensions.get("workflow_ledger")
+    baseline_authorities = (
+        list((source_report.source_grounding or {}).get("authority_sources") or [])
+        if source_report.report_mode == "legal_case"
+        else []
+    )
+    task_manager = TaskManager()
+
+    prepared_runs = []
+    try:
+        for item in resolved_targets:
+            side = item["side"]
+            creds = item["creds"]
+            resolved_model = item["model"]
+            new_report_id = f"report_{uuid.uuid4().hex[:12]}"
+            workflow = None
+            if ledger is not None:
+                workflow = ledger.authorize(
+                    request_key=f"{request_key}:{side}",
+                    provider=creds["provider"],
+                    model=resolved_model,
+                    base_url=creds["base_url"],
+                    input_description=f"Parallel Cross-Model ({side}: {creds['provider']}/{resolved_model}) on {source_report.simulation_id}",
+                    max_requests=per_run_requests,
+                    max_seconds=max_seconds,
+                    confirmed=True,
+                )
+            register("report", new_report_id)
+            ReportManager.update_progress(
+                new_report_id,
+                "pending",
+                0,
+                f"Queued {creds['label']} ({resolved_model}) parallel report...",
+                completed_sections=[],
+            )
+            task_metadata = {
+                "batch_id": batch_id,
+                "side": side,
+                "simulation_id": source_report.simulation_id,
+                "report_id": new_report_id,
+                "source_report_id": source_report_id,
+                "provider": creds["provider"],
+                "model": resolved_model,
+                "report_depth": report_depth,
+            }
+            task_resources = [
+                {"key": f"report:{new_report_id}", "root": str(ReportManager._get_reports_dir())},
+            ]
+            if ledger is not None and workflow is not None:
+                with execution_scope(ledger, workflow["workflow_id"], workflow["epoch"]):
+                    task_id = task_manager.create_task(
+                        task_type="report_generate",
+                        metadata=task_metadata,
+                        resources=task_resources,
+                    )
+            else:
+                task_id = task_manager.create_task(
+                    task_type="report_generate",
+                    metadata=task_metadata,
+                    resources=task_resources,
+                )
+            prepared_runs.append({
+                "side": side,
+                "creds": creds,
+                "model": resolved_model,
+                "report_id": new_report_id,
+                "task_id": task_id,
+                "workflow": workflow,
+            })
+    except (WorkflowHalt, TaskBusy) as halt:
+        reason = halt.reason if isinstance(halt, WorkflowHalt) else str(halt)
+        for prior in prepared_runs:
+            task_manager.fail_task(prior["task_id"], f"parallel_batch_aborted:{reason}")
+        payload = {"success": False, "error": reason}
+        if isinstance(halt, WorkflowHalt):
+            payload["workflow_id"] = halt.workflow_id
+        return jsonify(payload), 409
+    except ValueError as exc:
+        for prior in prepared_runs:
+            task_manager.fail_task(prior["task_id"], str(exc))
+        return jsonify({"success": False, "error": str(exc)}), 400
+
+    def _make_worker(run_entry):
+        creds = run_entry["creds"]
+        resolved_model = run_entry["model"]
+        new_report_id = run_entry["report_id"]
+        task_id = run_entry["task_id"]
+        workflow = run_entry["workflow"]
+
+        def _worker():
+            try:
+                task_manager.update_task(
+                    task_id,
+                    status=TaskStatus.PROCESSING,
+                    progress=5,
+                    message=f"Starting {creds['label']} ({resolved_model}) parallel report...",
+                )
+                graph_tools = GraphToolsService(storage=storage)
+                llm_client = LLMClient(
+                    api_key=creds["api_key"],
+                    base_url=creds["base_url"],
+                    model=resolved_model,
+                    fallback=False,
+                    timeout=120,
+                )
+                agent = ReportAgent(
+                    graph_id=source_report.graph_id,
+                    simulation_id=source_report.simulation_id,
+                    simulation_requirement=source_report.simulation_requirement,
+                    llm_client=llm_client,
+                    graph_tools=graph_tools,
+                    report_mode=source_report.report_mode,
+                    report_depth=report_depth,
+                    evidence_only=source_report.evidence_only,
+                    preserved_authority_sources=baseline_authorities or None,
+                )
+
+                def _progress_cb(stage, pct, msg):
+                    task_manager.update_task(task_id, progress=pct, message=f"[{stage}] {msg}")
+
+                if ledger is not None and workflow is not None:
+                    with execution_scope(ledger, workflow["workflow_id"], workflow["epoch"]):
+                        generated = agent.generate_report(progress_callback=_progress_cb, report_id=new_report_id)
+                else:
+                    generated = agent.generate_report(progress_callback=_progress_cb, report_id=new_report_id)
+
+                task_manager.complete_task(
+                    task_id,
+                    {
+                        "report_id": generated.report_id,
+                        "simulation_id": generated.simulation_id,
+                        "status": generated.status.value,
+                        "llm_provider": generated.llm_provider,
+                        "llm_model": generated.llm_model,
+                    },
+                )
+            except Exception as exc:
+                logger.error("Parallel Cross-Model run %s failed: %s", new_report_id, exc)
+                ReportManager.update_progress(new_report_id, "failed", 0, str(exc))
+                task_manager.fail_task(task_id, str(exc))
+
+        return _worker
+
+    started_runs = []
+    for run_entry in prepared_runs:
+        worker = _make_worker(run_entry)
+        workflow = run_entry["workflow"]
+        try:
+            if ledger is not None and workflow is not None:
+                with execution_scope(ledger, workflow["workflow_id"], workflow["epoch"]):
+                    task_manager.start_task(
+                        run_entry["task_id"],
+                        worker,
+                        (),
+                        name=f"xpair-{run_entry['report_id']}",
+                    )
+            else:
+                task_manager.start_task(
+                    run_entry["task_id"],
+                    worker,
+                    (),
+                    name=f"xpair-{run_entry['report_id']}",
+                )
+            started_runs.append(run_entry)
+        except (TaskBusy, WorkflowHalt) as exc:
+            err_msg = exc.reason if isinstance(exc, WorkflowHalt) else str(exc)
+            task_manager.fail_task(run_entry["task_id"], err_msg)
+            return jsonify({
+                "success": False,
+                "error": err_msg,
+                "batch_id": batch_id,
+                "started_report_ids": [r["report_id"] for r in started_runs],
+            }), 409
+
+    return jsonify({
+        "success": True,
+        "data": {
+            "batch_id": batch_id,
+            "source_report_id": source_report_id,
+            "simulation_id": source_report.simulation_id,
+            "report_depth": report_depth,
+            "per_run_max_requests": per_run_requests,
+            "max_seconds": max_seconds,
+            "runs": [
+                {
+                    "side": r["side"],
+                    "report_id": r["report_id"],
+                    "task_id": r["task_id"],
+                    "workflow_id": r["workflow"]["workflow_id"] if r["workflow"] else None,
+                    "provider": r["creds"]["provider"],
+                    "label": r["creds"]["label"],
+                    "model": r["model"],
+                    "status": "pending",
+                }
+                for r in started_runs
+            ],
+        },
+    }), 202
+
+
 @report_bp.route('/compare-models', methods=['GET'])
 def compare_models_endpoint():
     left_id = (request.args.get('left') or '').strip()
@@ -706,18 +977,25 @@ def compare_models_endpoint():
 
 @report_bp.route('/compare-models/brief', methods=['GET'])
 def compare_models_brief():
-    """Export a deterministic Multi-Model Consensus Brief as Markdown, HTML, or JSON."""
+    """Export a deterministic Multi-Model Consensus Brief as Markdown, HTML, Slides, or JSON."""
     left_id = (request.args.get('left') or '').strip()
     right_id = (request.args.get('right') or '').strip()
     fmt = (request.args.get('format') or 'md').strip().lower()
-    if fmt not in {'md', 'markdown', 'html', 'json'}:
-        return jsonify({"success": False, "error": "Unsupported format; use md, html, or json."}), 400
+    if fmt not in {'md', 'markdown', 'html', 'slides', 'json'}:
+        return jsonify({"success": False, "error": "Unsupported format; use md, html, slides, or json."}), 400
     try:
         diff = compare_reports(left_id, right_id)
         safe_left = "".join(c for c in left_id if c.isalnum() or c in ('-', '_'))[:32] or 'left'
         safe_right = "".join(c for c in right_id if c.isalnum() or c in ('-', '_'))[:32] or 'right'
         if fmt == 'json':
             return jsonify({"success": True, "data": diff.get("consensus_brief")})
+        if fmt == 'slides':
+            slides_html = render_consensus_slide_deck_html(diff)
+            resp = Response(slides_html, status=200, content_type='text/html; charset=utf-8')
+            resp.headers['Content-Disposition'] = (
+                f'attachment; filename="consensus-slides-{safe_left}-vs-{safe_right}.html"'
+            )
+            return resp
         if fmt == 'html':
             html_text = render_consensus_brief_html(diff)
             resp = Response(html_text, status=200, content_type='text/html; charset=utf-8')
@@ -795,6 +1073,25 @@ def export_report_web_brief_route(report_id: str):
     except Exception as e:
         logger.error(f"Failed to export interactive web brief: {str(e)}")
         return jsonify({"success": False, "error": str(e), "traceback": traceback.format_exc()}), 500
+
+
+@report_bp.route('/<report_id>/export/slides', methods=['GET'])
+def export_report_slides(report_id: str):
+    """Export a saved report as a printable Swiss Optical Studio Executive Slide Deck (.html)."""
+    try:
+        report = ReportManager.get_report(report_id)
+        if not report:
+            return jsonify({"success": False, "error": f"Report does not exist: {report_id}"}), 404
+        slides_html = render_report_slide_deck_html(report)
+        safe_id = "".join(c for c in report_id if c.isalnum() or c in ('-', '_'))[:40] or 'report'
+        response = Response(slides_html, status=200, content_type='text/html; charset=utf-8')
+        response.headers['Content-Disposition'] = f'attachment; filename="{safe_id}-executive-slides.html"'
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        return response
+    except Exception as e:
+        logger.error(f"Failed to export report executive slides: {str(e)}")
+        return jsonify({"success": False, "error": str(e)}), 500
 
 
 @report_bp.route('/<report_id>', methods=['DELETE'])

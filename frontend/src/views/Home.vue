@@ -224,13 +224,13 @@
           </div>
 
           <div v-else class="console-box">
-            <!-- Quick Start: 1-Click Starter Scenarios -->
-            <div v-if="starterPacks.length > 0" class="console-section starter-scenarios-section">
+            <!-- Quick Start: 1-Click Starter Scenarios & Custom Templates -->
+            <div v-if="starterPacks.length > 0 || customTemplates.length > 0" class="console-section starter-scenarios-section">
               <div class="console-header">
                 <span class="console-step-label">Quick Start · Starter Scenarios</span>
                 <span class="console-meta">1-CLICK SEED · 0 LLM CALLS</span>
               </div>
-              <div class="starter-pills" role="group" aria-label="1-click starter scenarios">
+              <div class="starter-pills" role="group" aria-label="1-click starter scenarios and saved templates">
                 <button
                   v-for="pack in starterPacks"
                   :key="pack.pack_id"
@@ -244,10 +244,37 @@
                   <span class="starter-pill-title">{{ pack.title }}</span>
                   <span class="starter-pill-domain">{{ formatStarterDomain(pack.domain) }}</span>
                 </button>
+                <div
+                  v-for="tmpl in customTemplates"
+                  :key="tmpl.template_id"
+                  class="starter-pill-custom-wrap"
+                  :class="{ 'is-active': activeStarterId === tmpl.template_id }"
+                >
+                  <button
+                    type="button"
+                    class="starter-pill starter-pill-custom"
+                    :disabled="loading || loadingStarterId === tmpl.template_id"
+                    :title="tmpl.description || tmpl.title"
+                    @click="loadCustomTemplate(tmpl.template_id)"
+                  >
+                    <span class="starter-pill-title">{{ tmpl.title }}</span>
+                    <span class="starter-pill-domain starter-pill-domain-custom">Custom</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="starter-pill-delete"
+                    :aria-label="`Delete saved template ${tmpl.title}`"
+                    title="Delete saved template"
+                    :disabled="loading || deletingTemplateId === tmpl.template_id"
+                    @click="removeCustomTemplate(tmpl.template_id)"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
               <p v-if="starterNotice" class="starter-notice" role="status">{{ starterNotice }}</p>
             </div>
-            <div v-if="starterPacks.length > 0" class="console-divider"></div>
+            <div v-if="starterPacks.length > 0 || customTemplates.length > 0" class="console-divider"></div>
 
             <!-- 01 / Sources -->
             <div class="console-section">
@@ -414,7 +441,48 @@
             <div class="console-section">
               <div class="console-header">
                 <span class="console-step-label">02 / Describe scenario</span>
-                <span class="console-meta">Prompt &amp; framing</span>
+                <div class="console-header-actions">
+                  <button
+                    type="button"
+                    class="save-template-toggle-btn"
+                    :aria-expanded="showSaveTemplate"
+                    :disabled="loading || !canSaveTemplate"
+                    :title="canSaveTemplate ? 'Save these sources and prompt as a reusable template' : 'Add a source and scenario prompt first'"
+                    @click="toggleSaveTemplate"
+                  >
+                    {{ showSaveTemplate ? 'Close Template Form' : '+ Save as Template' }}
+                  </button>
+                  <span class="console-meta">Prompt &amp; framing</span>
+                </div>
+              </div>
+              <div v-if="showSaveTemplate" class="save-template-bar" aria-label="Save scenario template">
+                <input
+                  v-model="templateTitle"
+                  type="text"
+                  class="save-template-input"
+                  aria-label="Template title"
+                  placeholder="Template title (e.g., Q3 Pricing Stress Test)..."
+                  maxlength="80"
+                  :disabled="savingTemplate || loading"
+                  @keydown.enter.prevent="saveCurrentAsTemplate"
+                />
+                <button
+                  type="button"
+                  class="save-template-confirm-btn"
+                  :disabled="savingTemplate || loading || templateTitle.trim().length < 2"
+                  @click="saveCurrentAsTemplate"
+                >
+                  {{ savingTemplate ? 'Saving…' : 'Save Template' }}
+                </button>
+                <button
+                  type="button"
+                  class="save-template-cancel-btn"
+                  :disabled="savingTemplate"
+                  @click="showSaveTemplate = false; saveTemplateError = ''"
+                >
+                  Cancel
+                </button>
+                <p v-if="saveTemplateError" class="save-template-error" role="alert">{{ saveTemplateError }}</p>
               </div>
               <div class="input-wrapper">
                 <textarea
@@ -479,7 +547,15 @@ import SystemReadiness from '../components/SystemReadiness.vue'
 import HistoryDatabase from '../components/HistoryDatabase.vue'
 import { workflowInputFingerprint } from '../utils/workflowInput'
 import { DEMO_IDS, isDemoMode } from '../demo/demoConfig'
-import { discoverWebSources, getStarterPack, listStarterPacks } from '../api/graph'
+import {
+  createScenarioTemplate,
+  deleteScenarioTemplate,
+  discoverWebSources,
+  getScenarioTemplate,
+  getStarterPack,
+  listScenarioTemplates,
+  listStarterPacks,
+} from '../api/graph'
 
 const demoMode = isDemoMode(import.meta.env)
 const demoDocs = [
@@ -537,11 +613,17 @@ const error = ref('')
 const isDragOver = ref(false)
 const fileInput = ref(null)
 
-// Feature 1: 1-Click Starter Scenarios state
+// Feature 1: 1-Click Starter Scenarios & Custom Templates state
 const starterPacks = ref([])
+const customTemplates = ref([])
 const activeStarterId = ref('')
 const loadingStarterId = ref('')
+const deletingTemplateId = ref('')
 const starterNotice = ref('')
+const showSaveTemplate = ref(false)
+const templateTitle = ref('')
+const savingTemplate = ref(false)
+const saveTemplateError = ref('')
 
 // Feature 2: Auto-Discovery Web Research Seeding state
 const showDiscovery = ref(false)
@@ -550,6 +632,12 @@ const discovering = ref(false)
 const discoveryError = ref('')
 const discoveredSources = ref([])
 const selectedDiscoveryUrls = ref([])
+
+const canSaveTemplate = computed(
+  () =>
+    formData.value.simulationRequirement.trim().length >= 5 &&
+    (files.value.length > 0 || parsedUrls.value.length > 0)
+)
 
 const effectiveDiscoveryQuery = computed(() => {
   const direct = discoveryQuery.value.trim()
@@ -565,15 +653,149 @@ const formatStarterDomain = (domain) =>
 onMounted(async () => {
   if (demoMode) return
   try {
-    const res = await listStarterPacks()
-    const packs = res?.data?.packs
-    if (Array.isArray(packs)) {
-      starterPacks.value = packs
+    if (typeof listStarterPacks === 'function') {
+      const res = await listStarterPacks()
+      const packs = res?.data?.packs
+      if (Array.isArray(packs)) {
+        starterPacks.value = packs
+      }
     }
   } catch {
     // Non-blocking: starter packs stay hidden if unavailable.
   }
+  try {
+    if (typeof listScenarioTemplates === 'function') {
+      const res = await listScenarioTemplates()
+      const templates = res?.data?.templates
+      if (Array.isArray(templates)) {
+        customTemplates.value = templates
+      }
+    }
+  } catch {
+    // Non-blocking: custom templates stay hidden if unavailable.
+  }
 })
+
+const toggleSaveTemplate = () => {
+  showSaveTemplate.value = !showSaveTemplate.value
+  saveTemplateError.value = ''
+  if (showSaveTemplate.value && !templateTitle.value.trim()) {
+    const firstLine = formData.value.simulationRequirement.trim().split('\n')[0] || ''
+    templateTitle.value = firstLine.slice(0, 48).trim()
+  }
+}
+
+const readFileAsText = async (file) => {
+  if (typeof file?.text === 'function') return await file.text()
+  return await new Response(file).text()
+}
+
+const saveCurrentAsTemplate = async () => {
+  if (savingTemplate.value || !canSaveTemplate.value) return
+  const title = templateTitle.value.trim()
+  if (title.length < 2) {
+    saveTemplateError.value = 'Enter a template title (at least 2 characters).'
+    return
+  }
+  savingTemplate.value = true
+  saveTemplateError.value = ''
+  try {
+    const documents = []
+    let skippedPdfCount = 0
+    for (const f of files.value) {
+      const lower = String(f?.name || '').toLowerCase()
+      if (lower.endsWith('.md') || lower.endsWith('.markdown') || lower.endsWith('.txt')) {
+        const text = await readFileAsText(f)
+        if (text.trim()) {
+          documents.push({ filename: f.name, text })
+        }
+      } else {
+        skippedPdfCount += 1
+      }
+    }
+    if (documents.length === 0 && parsedUrls.value.length === 0) {
+      saveTemplateError.value =
+        'Templates save text/markdown files and public URLs. Add a .md/.txt file or web link to save.'
+      return
+    }
+    const res = await createScenarioTemplate({
+      title,
+      requirement: formData.value.simulationRequirement.trim(),
+      urls: parsedUrls.value,
+      documents,
+    })
+    const saved = res?.data
+    if (!res?.success || !saved?.template_id) {
+      saveTemplateError.value = res?.error || 'Could not save scenario template.'
+      return
+    }
+    customTemplates.value = [
+      saved,
+      ...customTemplates.value.filter(t => t.template_id !== saved.template_id),
+    ]
+    activeStarterId.value = saved.template_id
+    showSaveTemplate.value = false
+    templateTitle.value = ''
+    const pdfNote =
+      skippedPdfCount > 0
+        ? ` (${skippedPdfCount} binary PDF file${skippedPdfCount === 1 ? '' : 's'} not stored in template)`
+        : ''
+    starterNotice.value = `Saved template "${saved.title}" (${saved.document_count || 0} doc(s), ${saved.url_count || 0} link(s))${pdfNote}.`
+  } catch (exc) {
+    saveTemplateError.value =
+      exc?.response?.data?.error || exc?.message || 'Could not save scenario template.'
+  } finally {
+    savingTemplate.value = false
+  }
+}
+
+const loadCustomTemplate = async (templateId) => {
+  if (loading.value || loadingStarterId.value) return
+  loadingStarterId.value = templateId
+  starterNotice.value = ''
+  error.value = ''
+  try {
+    const res = await getScenarioTemplate(templateId)
+    const tmpl = res?.data
+    if (!tmpl || !tmpl.template_id) {
+      throw new Error('Saved template could not be loaded.')
+    }
+    const seededFiles = (Array.isArray(tmpl.documents) ? tmpl.documents : []).map(doc =>
+      new File([String(doc.text || '')], String(doc.filename || 'source.md'), {
+        type: 'text/markdown',
+      })
+    )
+    const urls = Array.isArray(tmpl.urls) ? tmpl.urls : []
+    files.value = seededFiles
+    urlText.value = urls.join('\n')
+    formData.value.simulationRequirement = String(tmpl.requirement || '')
+    activeStarterId.value = tmpl.template_id
+    starterNotice.value = `Loaded template "${tmpl.title}" (${seededFiles.length} doc${seededFiles.length === 1 ? '' : 's'}, ${urls.length} link${urls.length === 1 ? '' : 's'}). Review or edit below, then authorize to launch.`
+  } catch (exc) {
+    error.value = exc?.response?.data?.error || exc?.message || 'Could not load saved template.'
+  } finally {
+    loadingStarterId.value = ''
+  }
+}
+
+const removeCustomTemplate = async (templateId) => {
+  if (loading.value || deletingTemplateId.value) return
+  deletingTemplateId.value = templateId
+  error.value = ''
+  try {
+    const res = await deleteScenarioTemplate(templateId)
+    if (!res?.success) {
+      throw new Error(res?.error || 'Could not delete template.')
+    }
+    customTemplates.value = customTemplates.value.filter(t => t.template_id !== templateId)
+    if (activeStarterId.value === templateId) activeStarterId.value = ''
+    starterNotice.value = 'Removed saved scenario template.'
+  } catch (exc) {
+    error.value = exc?.response?.data?.error || exc?.message || 'Could not delete saved template.'
+  } finally {
+    deletingTemplateId.value = ''
+  }
+}
 
 const loadStarterScenario = async (packId) => {
   if (loading.value || loadingStarterId.value) return

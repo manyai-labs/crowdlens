@@ -626,6 +626,18 @@
   border-color: var(--cl-ink);
 }
 
+#app .report-panel .report-parallel-models {
+  border-color: rgba(216, 57, 0, 0.35);
+  background: #FFF6F2;
+  color: #AD2C00;
+  font-weight: 600;
+}
+
+#app .report-panel .report-parallel-models:hover:not(:disabled) {
+  background: #FFECE4;
+  border-color: #D83900;
+}
+
 #app .report-panel .next-step-btn,
 #app .report-panel .action-btn.primary {
   background: linear-gradient(90deg, #1E1D1D 0%, #D83900 100%);

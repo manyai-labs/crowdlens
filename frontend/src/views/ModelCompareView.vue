@@ -71,94 +71,266 @@
         </p>
       </section>
 
-      <!-- 1-Click Run Second Model Drawer -->
-      <section v-if="showRunDrawer && !staticDemoMode && leftId" class="runner-card" aria-label="Run second model comparison">
+      <!-- 1-Click Run Second Model / Parallel 2-Model Drawer -->
+      <section v-if="showRunDrawer && !staticDemoMode && leftId" class="runner-card" aria-label="Run model comparison">
         <div class="section-head">
-          <h2>Run Second Model on Same Simulation</h2>
-          <span class="meta-chip">Baseline: {{ leftId }}</span>
-        </div>
-        <p class="muted-note">
-          Generate a fresh report on the exact same simulation and knowledge graph using another configured provider/model,
-          streaming live progress via SSE and opening the Cross-Model Diff automatically on completion.
-        </p>
-
-        <div class="runner-grid">
-          <label class="picker-field">
-            <span class="field-label">Provider</span>
-            <select v-model="runProvider" aria-label="Comparison Provider" @change="onProviderChange">
-              <option v-for="p in providers" :key="p.provider" :value="p.provider">
-                {{ p.label }}{{ p.is_default ? ' (Active Default)' : '' }}
-              </option>
-            </select>
-          </label>
-
-          <label class="picker-field">
-            <span class="field-label">Model</span>
-            <input
-              v-model="runModel"
-              type="text"
-              list="compare-model-suggestions"
-              aria-label="Comparison Model"
-              placeholder="Model identifier"
-            />
-            <datalist id="compare-model-suggestions">
-              <option v-for="m in activeSuggestedModels" :key="m" :value="m" />
-            </datalist>
-          </label>
-
-          <label class="picker-field">
-            <span class="field-label">Depth</span>
-            <select v-model="runDepth" aria-label="Comparison Depth">
-              <option value="fast">Fast (recommended)</option>
-              <option value="standard">Standard</option>
-            </select>
-          </label>
-
-          <label class="picker-field">
-            <span class="field-label">Max Requests</span>
-            <input v-model.number="runMaxRequests" type="number" min="3" max="60" aria-label="Max Requests" />
-          </label>
-
-          <label class="picker-field">
-            <span class="field-label">Max Seconds</span>
-            <input v-model.number="runMaxSeconds" type="number" min="30" max="900" aria-label="Max Seconds" />
-          </label>
+          <h2>{{ runnerMode === 'parallel' ? 'Run 2 Models in Parallel → Auto Consensus Brief' : 'Run Second Model on Same Simulation' }}</h2>
+          <div class="runner-head-right">
+            <div class="runner-mode-tabs" role="tablist" aria-label="Comparison runner mode">
+              <button
+                type="button"
+                role="tab"
+                class="mode-tab-btn"
+                :class="{ 'is-active': runnerMode === 'single' }"
+                :aria-selected="runnerMode === 'single'"
+                :disabled="Boolean(activeRun || parallelRuns)"
+                @click="runnerMode = 'single'; runError = ''"
+              >
+                2nd Model vs. Report A
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="mode-tab-btn"
+                :class="{ 'is-active': runnerMode === 'parallel' }"
+                :aria-selected="runnerMode === 'parallel'"
+                :disabled="Boolean(activeRun || parallelRuns)"
+                @click="runnerMode = 'parallel'; runError = ''"
+              >
+                ⚡ Parallel 2-Model Run
+              </button>
+            </div>
+            <span class="meta-chip">Baseline: {{ leftId }}</span>
+          </div>
         </div>
 
-        <label class="confirm-row">
-          <input v-model="runConfirmed" type="checkbox" />
-          <span>
-            I explicitly authorize up to <strong>{{ runMaxRequests }}</strong> requests /
-            <strong>{{ runMaxSeconds }}s</strong> on <strong>{{ activeProviderLabel }}</strong>
-            (<code>{{ runModel || 'default' }}</code>).
-          </span>
-        </label>
+        <!-- Single 2nd Model Mode -->
+        <template v-if="runnerMode === 'single'">
+          <p class="muted-note">
+            Generate a fresh report on the exact same simulation and knowledge graph using another configured provider/model,
+            streaming live progress via SSE and opening the Cross-Model Diff automatically on completion.
+          </p>
 
-        <div class="runner-actions">
-          <button
-            type="button"
-            class="btn-primary"
-            :disabled="!canLaunchComparison"
-            @click="launchComparisonRun"
-          >
-            {{ launchingRun ? 'Launching Comparison Run…' : activeRun ? 'Generating Comparison Report…' : 'Launch Comparison Run' }}
-          </button>
-          <span v-if="runError" class="error-inline" role="alert">{{ runError }}</span>
-        </div>
+          <div class="runner-grid">
+            <label class="picker-field">
+              <span class="field-label">Provider</span>
+              <select v-model="runProvider" aria-label="Comparison Provider" @change="onProviderChange">
+                <option v-for="p in providers" :key="p.provider" :value="p.provider">
+                  {{ p.label }}{{ p.is_default ? ' (Active Default)' : '' }}
+                </option>
+              </select>
+            </label>
 
-        <div v-if="activeRun" class="run-progress-box" role="status">
-          <div class="run-progress-head">
+            <label class="picker-field">
+              <span class="field-label">Model</span>
+              <input
+                v-model="runModel"
+                type="text"
+                list="compare-model-suggestions"
+                aria-label="Comparison Model"
+                placeholder="Model identifier"
+              />
+              <datalist id="compare-model-suggestions">
+                <option v-for="m in activeSuggestedModels" :key="m" :value="m" />
+              </datalist>
+            </label>
+
+            <label class="picker-field">
+              <span class="field-label">Depth</span>
+              <select v-model="runDepth" aria-label="Comparison Depth">
+                <option value="fast">Fast (recommended)</option>
+                <option value="standard">Standard</option>
+              </select>
+            </label>
+
+            <label class="picker-field">
+              <span class="field-label">Max Requests</span>
+              <input v-model.number="runMaxRequests" type="number" min="3" max="60" aria-label="Max Requests" />
+            </label>
+
+            <label class="picker-field">
+              <span class="field-label">Max Seconds</span>
+              <input v-model.number="runMaxSeconds" type="number" min="30" max="900" aria-label="Max Seconds" />
+            </label>
+          </div>
+
+          <label class="confirm-row">
+            <input v-model="runConfirmed" type="checkbox" />
             <span>
-              <strong>{{ activeRun.label || activeRun.provider }}</strong> · <code>{{ activeRun.model }}</code>
-              (<code>{{ activeRun.report_id }}</code>)
+              I explicitly authorize up to <strong>{{ runMaxRequests }}</strong> requests /
+              <strong>{{ runMaxSeconds }}s</strong> on <strong>{{ activeProviderLabel }}</strong>
+              (<code>{{ runModel || 'default' }}</code>).
             </span>
-            <span class="meta-chip chip-accent">{{ activeRun.progress }}% · {{ activeRun.status }}</span>
+          </label>
+
+          <div class="runner-actions">
+            <button
+              type="button"
+              class="btn-primary"
+              :disabled="!canLaunchComparison"
+              @click="launchComparisonRun"
+            >
+              {{ launchingRun ? 'Launching Comparison Run…' : activeRun ? 'Generating Comparison Report…' : 'Launch Comparison Run' }}
+            </button>
+            <span v-if="runError" class="error-inline" role="alert">{{ runError }}</span>
           </div>
-          <div class="bar-track">
-            <div class="bar-fill fill-b" :style="{ width: `${Math.min(100, Math.max(4, activeRun.progress || 4))}%` }"></div>
+
+          <div v-if="activeRun" class="run-progress-box" role="status">
+            <div class="run-progress-head">
+              <span>
+                <strong>{{ activeRun.label || activeRun.provider }}</strong> · <code>{{ activeRun.model }}</code>
+                (<code>{{ activeRun.report_id }}</code>)
+              </span>
+              <span class="meta-chip chip-accent">{{ activeRun.progress }}% · {{ activeRun.status }}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill fill-b" :style="{ width: `${Math.min(100, Math.max(4, activeRun.progress || 4))}%` }"></div>
+            </div>
+            <p class="muted-note">{{ activeRun.message || 'Streaming live progress…' }}</p>
           </div>
-          <p class="muted-note">{{ activeRun.message || 'Streaming live progress…' }}</p>
-        </div>
+        </template>
+
+        <!-- Parallel 2-Model Mode -->
+        <template v-else>
+          <p class="muted-note">
+            Launch two distinct configured models concurrently on the same simulation and knowledge graph.
+            Both reports stream progress side by side, and the Multi-Model Consensus Brief opens automatically when both complete.
+          </p>
+
+          <div class="parallel-targets-grid">
+            <div class="parallel-target-card target-a">
+              <div class="parallel-target-head">
+                <span class="side-badge badge-a">Model A</span>
+                <span class="field-label">Left Comparison Run</span>
+              </div>
+              <div class="parallel-target-fields">
+                <label class="picker-field">
+                  <span class="field-label">Provider A</span>
+                  <select v-model="parallelProviderA" aria-label="Parallel Provider A" @change="onParallelProviderAChange">
+                    <option v-for="p in providers" :key="`pa-${p.provider}`" :value="p.provider">
+                      {{ p.label }}{{ p.is_default ? ' (Active Default)' : '' }}
+                    </option>
+                  </select>
+                </label>
+                <label class="picker-field">
+                  <span class="field-label">Model A</span>
+                  <input
+                    v-model="parallelModelA"
+                    type="text"
+                    list="parallel-model-a-suggestions"
+                    aria-label="Parallel Model A"
+                    placeholder="Model A identifier"
+                  />
+                  <datalist id="parallel-model-a-suggestions">
+                    <option v-for="m in parallelSuggestedModelsA" :key="`ma-${m}`" :value="m" />
+                  </datalist>
+                </label>
+              </div>
+            </div>
+
+            <div class="parallel-target-card target-b">
+              <div class="parallel-target-head">
+                <span class="side-badge badge-b">Model B</span>
+                <span class="field-label">Right Comparison Run</span>
+              </div>
+              <div class="parallel-target-fields">
+                <label class="picker-field">
+                  <span class="field-label">Provider B</span>
+                  <select v-model="parallelProviderB" aria-label="Parallel Provider B" @change="onParallelProviderBChange">
+                    <option v-for="p in providers" :key="`pb-${p.provider}`" :value="p.provider">
+                      {{ p.label }}{{ p.is_default ? ' (Active Default)' : '' }}
+                    </option>
+                  </select>
+                </label>
+                <label class="picker-field">
+                  <span class="field-label">Model B</span>
+                  <input
+                    v-model="parallelModelB"
+                    type="text"
+                    list="parallel-model-b-suggestions"
+                    aria-label="Parallel Model B"
+                    placeholder="Model B identifier"
+                  />
+                  <datalist id="parallel-model-b-suggestions">
+                    <option v-for="m in parallelSuggestedModelsB" :key="`mb-${m}`" :value="m" />
+                  </datalist>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="parallel-budget-grid">
+            <label class="picker-field">
+              <span class="field-label">Depth</span>
+              <select v-model="parallelDepth" aria-label="Parallel Depth">
+                <option value="fast">Fast (recommended)</option>
+                <option value="standard">Standard</option>
+              </select>
+            </label>
+
+            <label class="picker-field">
+              <span class="field-label">Total Max Requests (~{{ parallelPerRunRequests }}/model)</span>
+              <input v-model.number="parallelMaxRequests" type="number" min="6" max="120" aria-label="Parallel Max Requests" />
+            </label>
+
+            <label class="picker-field">
+              <span class="field-label">Max Seconds (per model)</span>
+              <input v-model.number="parallelMaxSeconds" type="number" min="30" max="900" aria-label="Parallel Max Seconds" />
+            </label>
+          </div>
+
+          <p v-if="parallelTargetConflict" class="inline-warn" role="status">
+            Pick two distinct provider/model pairs to run a true cross-model comparison.
+          </p>
+
+          <label class="confirm-row">
+            <input v-model="parallelConfirmed" type="checkbox" aria-label="Authorize parallel two-model run" />
+            <span>
+              I explicitly authorize running two models in parallel (up to <strong>{{ parallelMaxRequests }}</strong> total requests /
+              <strong>{{ parallelMaxSeconds }}s</strong>) on <strong>{{ parallelProviderALabel }}</strong> (<code>{{ parallelModelA || 'default' }}</code>)
+              and <strong>{{ parallelProviderBLabel }}</strong> (<code>{{ parallelModelB || 'default' }}</code>).
+            </span>
+          </label>
+
+          <div class="runner-actions">
+            <button
+              type="button"
+              class="btn-primary"
+              :disabled="!canLaunchParallel"
+              @click="launchParallelRun"
+            >
+              {{ launchingParallel ? 'Launching Parallel Batch…' : parallelRuns ? 'Generating Both Reports…' : '⚡ Launch Both Models in Parallel' }}
+            </button>
+            <span v-if="runError" class="error-inline" role="alert">{{ runError }}</span>
+          </div>
+
+          <div v-if="parallelRuns" class="parallel-progress-grid" role="status">
+            <div v-for="sideKey in ['left', 'right']" :key="sideKey" class="run-progress-box">
+              <template v-if="parallelRuns[sideKey]">
+                <div class="run-progress-head">
+                  <span>
+                    <span class="side-badge" :class="sideKey === 'left' ? 'badge-a' : 'badge-b'">
+                      {{ sideKey === 'left' ? 'Model A' : 'Model B' }}
+                    </span>
+                    <strong>{{ parallelRuns[sideKey].label || parallelRuns[sideKey].provider }}</strong> ·
+                    <code>{{ parallelRuns[sideKey].model }}</code>
+                  </span>
+                  <span class="meta-chip chip-accent">
+                    {{ parallelRuns[sideKey].progress }}% · {{ parallelRuns[sideKey].status }}
+                  </span>
+                </div>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    :class="sideKey === 'left' ? 'fill-a' : 'fill-b'"
+                    :style="{ width: `${Math.min(100, Math.max(4, parallelRuns[sideKey].progress || 4))}%` }"
+                  ></div>
+                </div>
+                <p class="muted-note">{{ parallelRuns[sideKey].message || 'Streaming live progress…' }}</p>
+              </template>
+            </div>
+          </div>
+        </template>
       </section>
 
       <!-- States -->
@@ -323,6 +495,22 @@
                 @click="downloadDemoBrief('html')"
               >
                 Export Executive Brief (.html)
+              </button>
+              <a
+                v-if="!staticDemoMode"
+                class="btn-outline brief-export-btn brief-slides-btn"
+                :href="briefSlidesUrl"
+                download
+              >
+                Export Slides (.html / PDF)
+              </a>
+              <button
+                v-else
+                type="button"
+                class="btn-outline brief-export-btn brief-slides-btn"
+                @click="downloadDemoBrief('slides')"
+              >
+                Export Slides (.html / PDF)
               </button>
             </div>
           </div>
@@ -586,7 +774,7 @@
 
 <script setup>
 import BrandMark from '../components/BrandMark.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   compareModels,
@@ -595,6 +783,7 @@ import {
   getModelDiffProviders,
   getReportProgress,
   runModelDiffComparison,
+  runParallelModelComparison,
 } from '../api/report'
 import { subscribeProgressStream } from '../api/stream'
 import { isDemoMode } from '../demo/demoConfig'
@@ -613,9 +802,10 @@ const comparing = ref(false)
 const compareError = ref('')
 const diff = ref(null)
 
-// 1-Click Run Second Model state
+// 1-Click Run Second Model & Parallel 2-Model state
 const providers = ref([])
 const showRunDrawer = ref(false)
+const runnerMode = ref('single')
 const runProvider = ref('')
 const runModel = ref('')
 const runDepth = ref('fast')
@@ -627,20 +817,79 @@ const launchingRun = ref(false)
 const activeRun = ref(null)
 let runStreamUnsub = null
 let runFallbackTimer = null
+
+const parallelProviderA = ref('')
+const parallelModelA = ref('')
+const parallelProviderB = ref('')
+const parallelModelB = ref('')
+const parallelDepth = ref('fast')
+const parallelMaxRequests = ref(24)
+const parallelMaxSeconds = ref(240)
+const parallelConfirmed = ref(false)
+const launchingParallel = ref(false)
+const parallelRuns = ref(null)
+const parallelStreamUnsubs = new Map()
+const parallelFallbackTimers = new Map()
+let parallelFinalizeTriggered = false
 let isUnmounted = false
 
 const activeProviderObj = computed(() => providers.value.find((p) => p.provider === runProvider.value) || null)
 const activeProviderLabel = computed(() => activeProviderObj.value?.label || runProvider.value || 'provider')
 const activeSuggestedModels = computed(() => activeProviderObj.value?.suggested_models || [])
+
+const parallelProviderAObj = computed(() => providers.value.find((p) => p.provider === parallelProviderA.value) || null)
+const parallelProviderBObj = computed(() => providers.value.find((p) => p.provider === parallelProviderB.value) || null)
+const parallelProviderALabel = computed(() => parallelProviderAObj.value?.label || parallelProviderA.value || 'Model A')
+const parallelProviderBLabel = computed(() => parallelProviderBObj.value?.label || parallelProviderB.value || 'Model B')
+const parallelSuggestedModelsA = computed(() => parallelProviderAObj.value?.suggested_models || [])
+const parallelSuggestedModelsB = computed(() => parallelProviderBObj.value?.suggested_models || [])
+const parallelPerRunRequests = computed(() =>
+  Math.max(3, Math.floor(Math.max(6, Math.min(120, Number(parallelMaxRequests.value) || 24)) / 2))
+)
+const parallelTargetConflict = computed(() => {
+  const mA = parallelModelA.value.trim().toLowerCase()
+  const mB = parallelModelB.value.trim().toLowerCase()
+  return Boolean(parallelProviderA.value && parallelProviderB.value && mA && mB && parallelProviderA.value === parallelProviderB.value && mA === mB)
+})
+const canLaunchParallel = computed(() =>
+  Boolean(
+    !launchingParallel.value &&
+    !parallelRuns.value &&
+    !activeRun.value &&
+    leftId.value &&
+    parallelProviderA.value &&
+    parallelModelA.value.trim() &&
+    parallelProviderB.value &&
+    parallelModelB.value.trim() &&
+    !parallelTargetConflict.value &&
+    parallelConfirmed.value
+  )
+)
+
 const briefMarkdownUrl = computed(() =>
   diff.value ? getModelConsensusBriefUrl(diff.value.left.report_id, diff.value.right.report_id, 'md') : '#'
 )
 const briefHtmlUrl = computed(() =>
   diff.value ? getModelConsensusBriefUrl(diff.value.left.report_id, diff.value.right.report_id, 'html') : '#'
 )
+const briefSlidesUrl = computed(() =>
+  diff.value ? getModelConsensusBriefUrl(diff.value.left.report_id, diff.value.right.report_id, 'slides') : '#'
+)
 
-function downloadDemoBrief(format) {
+async function downloadDemoBrief(format) {
   if (!diff.value?.consensus_brief) return
+  if (format === 'slides') {
+    const { buildDemoConsensusSlideDeckHtml } = await import('../utils/demoSlideDeck')
+    const html = buildDemoConsensusSlideDeckHtml(diff.value)
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `consensus-slides-${diff.value.left.report_id}-vs-${diff.value.right.report_id}.html`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return
+  }
   const b = diff.value.consensus_brief
   const escHtml = (v) =>
     String(v ?? '')
@@ -698,6 +947,7 @@ const canLaunchComparison = computed(
     Boolean(
       !launchingRun.value &&
       !activeRun.value &&
+      !parallelRuns.value &&
       leftId.value &&
       runProvider.value &&
       runModel.value.trim() &&
@@ -711,6 +961,18 @@ const onProviderChange = () => {
   }
 }
 
+const onParallelProviderAChange = () => {
+  if (parallelProviderAObj.value?.default_model) {
+    parallelModelA.value = parallelProviderAObj.value.default_model
+  }
+}
+
+const onParallelProviderBChange = () => {
+  if (parallelProviderBObj.value?.default_model) {
+    parallelModelB.value = parallelProviderBObj.value.default_model
+  }
+}
+
 const stopRunTracking = () => {
   if (runStreamUnsub) {
     const unsub = runStreamUnsub
@@ -720,6 +982,25 @@ const stopRunTracking = () => {
   if (runFallbackTimer) {
     clearInterval(runFallbackTimer)
     runFallbackTimer = null
+  }
+}
+
+const stopParallelSideTracking = (side) => {
+  const unsub = parallelStreamUnsubs.get(side)
+  if (unsub) {
+    parallelStreamUnsubs.delete(side)
+    unsub()
+  }
+  const timer = parallelFallbackTimers.get(side)
+  if (timer) {
+    parallelFallbackTimers.delete(side)
+    clearInterval(timer)
+  }
+}
+
+const stopParallelTracking = () => {
+  for (const side of ['left', 'right']) {
+    stopParallelSideTracking(side)
   }
 }
 
@@ -832,6 +1113,162 @@ const launchComparisonRun = async () => {
   }
 }
 
+const TERMINAL_SUCCESS_STATUSES = new Set(['completed', 'needs_review'])
+const TERMINAL_FAILURE_STATUSES = new Set(['failed', 'interrupted', 'cancelled', 'stopped'])
+
+const handleParallelSnapshot = async (side, snap, { deferTerminal = false } = {}) => {
+  if (isUnmounted || !parallelRuns.value?.[side] || !snap) return
+  const current = parallelRuns.value[side]
+  const status = String(snap.effective_status || snap.status || current.status || 'generating').toLowerCase()
+  const progress = Number.isFinite(Number(snap.progress)) ? Number(snap.progress) : current.progress
+  const isSuccess = TERMINAL_SUCCESS_STATUSES.has(status)
+  const isFailure = TERMINAL_FAILURE_STATUSES.has(status)
+  parallelRuns.value = {
+    ...parallelRuns.value,
+    [side]: {
+      ...current,
+      status,
+      progress: isSuccess ? 100 : progress,
+      message: isSuccess ? 'Report ready — waiting for peer model…' : (snap.message || current.message),
+    },
+  }
+  if (deferTerminal) return
+
+  if (isSuccess || isFailure) {
+    stopParallelSideTracking(side)
+  }
+  if (isFailure) {
+    const sideLabel = side === 'left' ? 'Model A' : 'Model B'
+    const detail = snap.message || snap.reason || `status: ${status}`
+    runError.value = runError.value
+      ? `${runError.value} | ${sideLabel}: ${detail}`
+      : `${sideLabel} ended with ${detail}`
+  }
+
+  const leftRun = parallelRuns.value?.left
+  const rightRun = parallelRuns.value?.right
+  if (!leftRun || !rightRun) return
+  const leftDone = TERMINAL_SUCCESS_STATUSES.has(leftRun.status) || TERMINAL_FAILURE_STATUSES.has(leftRun.status)
+  const rightDone = TERMINAL_SUCCESS_STATUSES.has(rightRun.status) || TERMINAL_FAILURE_STATUSES.has(rightRun.status)
+  if (!leftDone || !rightDone) return
+
+  if (TERMINAL_SUCCESS_STATUSES.has(leftRun.status) && TERMINAL_SUCCESS_STATUSES.has(rightRun.status)) {
+    if (parallelFinalizeTriggered) return
+    parallelFinalizeTriggered = true
+    const finishedLeftId = leftRun.report_id
+    const finishedRightId = rightRun.report_id
+    stopParallelTracking()
+    parallelRuns.value = null
+    showRunDrawer.value = false
+    parallelConfirmed.value = false
+    await refreshCandidates()
+    leftId.value = finishedLeftId
+    rightId.value = finishedRightId
+    if (canCompare.value) {
+      await runCompare()
+      await nextTick()
+      document.querySelector('.consensus-brief-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    }
+  } else {
+    const anySucceeded =
+      TERMINAL_SUCCESS_STATUSES.has(leftRun.status) || TERMINAL_SUCCESS_STATUSES.has(rightRun.status)
+    stopParallelTracking()
+    parallelRuns.value = null
+    if (anySucceeded) {
+      await refreshCandidates()
+    }
+  }
+}
+
+const startParallelFallbackPoll = (side, reportId) => {
+  if (isUnmounted || parallelFallbackTimers.has(side)) return () => {}
+  const tick = async () => {
+    try {
+      const res = await getReportProgress(reportId)
+      if (res?.success && res.data) {
+        await handleParallelSnapshot(side, res.data)
+      }
+    } catch {
+      // ignore transient poll errors while task initializes
+    }
+  }
+  tick()
+  const timer = setInterval(tick, 2000)
+  parallelFallbackTimers.set(side, timer)
+  return () => stopParallelSideTracking(side)
+}
+
+const launchParallelRun = async () => {
+  if (!canLaunchParallel.value) return
+  launchingParallel.value = true
+  stopRunTracking()
+  stopParallelTracking()
+  parallelFinalizeTriggered = false
+  runError.value = ''
+  try {
+    const res = await runParallelModelComparison({
+      source_report_id: leftId.value,
+      targets: [
+        { provider: parallelProviderA.value, model: parallelModelA.value.trim() },
+        { provider: parallelProviderB.value, model: parallelModelB.value.trim() },
+      ],
+      report_depth: parallelDepth.value,
+      confirmed: true,
+      max_requests: Math.max(6, Math.min(120, Number(parallelMaxRequests.value) || 24)),
+      max_seconds: Math.max(30, Math.min(900, Number(parallelMaxSeconds.value) || 240)),
+    })
+    const launchedRuns = res?.data?.runs
+    if (!res?.success || !Array.isArray(launchedRuns) || launchedRuns.length < 2) {
+      runError.value = res?.error || 'Could not start parallel two-model batch.'
+      return
+    }
+    const leftEntry = launchedRuns.find((r) => r.side === 'left') || launchedRuns[0]
+    const rightEntry = launchedRuns.find((r) => r.side === 'right') || launchedRuns[1]
+    parallelRuns.value = {
+      left: {
+        report_id: leftEntry.report_id,
+        provider: leftEntry.provider,
+        label: leftEntry.label || leftEntry.provider,
+        model: leftEntry.model,
+        status: leftEntry.status || 'pending',
+        progress: 5,
+        message: `Queued ${leftEntry.label || leftEntry.provider} (${leftEntry.model})…`,
+      },
+      right: {
+        report_id: rightEntry.report_id,
+        provider: rightEntry.provider,
+        label: rightEntry.label || rightEntry.provider,
+        model: rightEntry.model,
+        status: rightEntry.status || 'pending',
+        progress: 5,
+        message: `Queued ${rightEntry.label || rightEntry.provider} (${rightEntry.model})…`,
+      },
+    }
+    for (const [side, entry] of [['left', leftEntry], ['right', rightEntry]]) {
+      const unsub = subscribeProgressStream(`/api/stream/report/${encodeURIComponent(entry.report_id)}`, {
+        onProgress: (snap) => handleParallelSnapshot(side, snap, { deferTerminal: true }),
+        onDone: (info) => {
+          parallelStreamUnsubs.delete(side)
+          if (isUnmounted) return
+          if (info?.reason === 'timeout') {
+            startParallelFallbackPoll(side, entry.report_id)
+          } else if (info?.data) {
+            handleParallelSnapshot(side, info.data)
+          } else if (parallelRuns.value?.[side]) {
+            handleParallelSnapshot(side, parallelRuns.value[side])
+          }
+        },
+        fallbackPoll: () => startParallelFallbackPoll(side, entry.report_id),
+      })
+      parallelStreamUnsubs.set(side, unsub)
+    }
+  } catch (err) {
+    runError.value = err?.response?.data?.error || err?.message || 'Failed to launch parallel comparison run.'
+  } finally {
+    launchingParallel.value = false
+  }
+}
+
 const canCompare = computed(() => Boolean(leftId.value && rightId.value && leftId.value !== rightId.value))
 
 const hasRecordedModels = computed(() => {
@@ -895,18 +1332,20 @@ const deltaClass = (delta) => {
   return 'delta-flat'
 }
 
-const syncQuery = () => {
+const syncQuery = ({ preserveMode = '' } = {}) => {
   const query = {}
   if (leftId.value) query.left = leftId.value
   if (rightId.value) query.right = rightId.value
+  const activeMode = preserveMode || (showRunDrawer.value && runnerMode.value === 'parallel' ? 'parallel' : '')
+  if (activeMode) query.mode = activeMode
   router.replace({ name: 'ModelCompare', query }).catch(() => {})
 }
 
-const runCompare = async () => {
+const runCompare = async (options = {}) => {
   if (!canCompare.value) return
   comparing.value = true
   compareError.value = ''
-  syncQuery()
+  syncQuery(options)
   try {
     const res = await compareModels(leftId.value, rightId.value)
     if (!res?.success || !res.data) {
@@ -967,6 +1406,10 @@ const pickDefaultPair = (list, queryLeft, queryRight) => {
 onMounted(async () => {
   loadingCandidates.value = true
   loadError.value = ''
+  const initialMode = typeof route.query.mode === 'string' ? route.query.mode : ''
+  const initialRunFlag = typeof route.query.run === 'string' ? route.query.run : ''
+  const initialLeftQuery = typeof route.query.left === 'string' ? route.query.left : ''
+  const initialRightQuery = typeof route.query.right === 'string' ? route.query.right : ''
   try {
     const res = await getModelDiffCandidates({ limit: 100 })
     if (!res?.success || !res.data) {
@@ -976,13 +1419,13 @@ onMounted(async () => {
     candidates.value = res.data.reports || []
     const [initLeft, initRight] = pickDefaultPair(
       candidates.value,
-      typeof route.query.left === 'string' ? route.query.left : '',
-      typeof route.query.right === 'string' ? route.query.right : ''
+      initialLeftQuery,
+      initialRightQuery
     )
     leftId.value = initLeft
     rightId.value = initRight
     if (canCompare.value) {
-      await runCompare()
+      await runCompare({ preserveMode: initialMode === 'parallel' ? 'parallel' : '' })
     }
     if (!staticDemoMode && typeof getModelDiffProviders === 'function') {
       try {
@@ -996,7 +1439,26 @@ onMounted(async () => {
           const chosen = alternate || providers.value[0]
           runProvider.value = chosen.provider
           runModel.value = chosen.default_model
-          if (route.query.run === '1' || (leftId.value && !rightId.value)) {
+
+          // Pre-populate Parallel 2-Model targets with two distinct providers/models when available
+          const firstProv = providers.value[0]
+          const secondProv = providers.value[1] || providers.value[0]
+          parallelProviderA.value = firstProv.provider
+          parallelModelA.value = firstProv.default_model
+          parallelProviderB.value = secondProv.provider
+          if (secondProv.provider !== firstProv.provider) {
+            parallelModelB.value = secondProv.default_model
+          } else {
+            const altModel = (secondProv.suggested_models || []).find(
+              (m) => m && m.toLowerCase() !== String(firstProv.default_model || '').toLowerCase()
+            )
+            parallelModelB.value = altModel || secondProv.default_model
+          }
+
+          if (initialMode === 'parallel' && leftId.value) {
+            runnerMode.value = 'parallel'
+            showRunDrawer.value = true
+          } else if (initialRunFlag === '1' || (leftId.value && !rightId.value)) {
             showRunDrawer.value = true
           }
         }
@@ -1014,6 +1476,7 @@ onMounted(async () => {
 onUnmounted(() => {
   isUnmounted = true
   stopRunTracking()
+  stopParallelTracking()
 })
 </script>
 
@@ -1183,7 +1646,11 @@ onUnmounted(() => {
 }
 
 .runner-grid input,
-.runner-grid select {
+.runner-grid select,
+.parallel-target-fields input,
+.parallel-target-fields select,
+.parallel-budget-grid input,
+.parallel-budget-grid select {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid #D1D5DB;
@@ -1191,6 +1658,104 @@ onUnmounted(() => {
   background: #FFFFFF;
   color: #171717;
   font-size: 0.86rem;
+}
+
+.runner-head-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.runner-mode-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: #F3F4F6;
+  border: 1px solid #E5E7EB;
+  gap: 4px;
+}
+
+.mode-tab-btn {
+  border: none;
+  background: transparent;
+  color: #4B5563;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mode-tab-btn.is-active {
+  background: #FFFFFF;
+  color: #171717;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.mode-tab-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.parallel-targets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.parallel-target-card {
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid #E5E7EB;
+  background: #FAFAFA;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.parallel-target-card.target-a {
+  border-top: 3px solid #171717;
+}
+
+.parallel-target-card.target-b {
+  border-top: 3px solid #FF4500;
+}
+
+.parallel-target-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.parallel-target-fields {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+}
+
+.parallel-budget-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.parallel-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.brief-slides-btn {
+  border-color: rgba(0, 93, 170, 0.35);
+  color: #004785;
+  background: #F4F9FF;
+}
+
+.brief-slides-btn:hover {
+  border-color: #005DAA;
+  background: #E6F0FF;
 }
 
 .confirm-row {
@@ -1795,7 +2360,11 @@ onUnmounted(() => {
     padding: 16px 12px 48px;
   }
   .picker-grid,
-  .runner-grid { grid-template-columns: 1fr; }
+  .runner-grid,
+  .parallel-targets-grid,
+  .parallel-target-fields,
+  .parallel-budget-grid,
+  .parallel-progress-grid { grid-template-columns: 1fr; }
   .side-cards,
   .cite-columns,
   .outline-columns { grid-template-columns: 1fr; }

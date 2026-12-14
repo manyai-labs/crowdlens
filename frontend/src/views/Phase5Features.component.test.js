@@ -8,6 +8,10 @@ const graphMocks = vi.hoisted(() => ({
   listStarterPacks: vi.fn(),
   getStarterPack: vi.fn(),
   discoverWebSources: vi.fn(),
+  listScenarioTemplates: vi.fn(),
+  getScenarioTemplate: vi.fn(),
+  createScenarioTemplate: vi.fn(),
+  deleteScenarioTemplate: vi.fn(),
 }))
 
 const reportMocks = vi.hoisted(() => ({
@@ -15,6 +19,7 @@ const reportMocks = vi.hoisted(() => ({
   compareModels: vi.fn(),
   getModelDiffProviders: vi.fn(),
   runModelDiffComparison: vi.fn(),
+  runParallelModelComparison: vi.fn(),
   getReportProgress: vi.fn(),
 }))
 
@@ -22,6 +27,10 @@ vi.mock('../api/graph', () => ({
   listStarterPacks: graphMocks.listStarterPacks,
   getStarterPack: graphMocks.getStarterPack,
   discoverWebSources: graphMocks.discoverWebSources,
+  listScenarioTemplates: graphMocks.listScenarioTemplates,
+  getScenarioTemplate: graphMocks.getScenarioTemplate,
+  createScenarioTemplate: graphMocks.createScenarioTemplate,
+  deleteScenarioTemplate: graphMocks.deleteScenarioTemplate,
 }))
 
 vi.mock('../api/report', () => ({
@@ -29,6 +38,7 @@ vi.mock('../api/report', () => ({
   compareModels: reportMocks.compareModels,
   getModelDiffProviders: reportMocks.getModelDiffProviders,
   runModelDiffComparison: reportMocks.runModelDiffComparison,
+  runParallelModelComparison: reportMocks.runParallelModelComparison,
   getReportProgress: reportMocks.getReportProgress,
   getModelConsensusBriefUrl: (left, right, format = 'md') =>
     `/api/report/compare-models/brief?left=${encodeURIComponent(left)}&right=${encodeURIComponent(right)}&format=${format}`,
@@ -57,6 +67,7 @@ function createTestRouter(initialPath = '/') {
 describe('Phase 5 High-Impact UI Features', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    graphMocks.listScenarioTemplates.mockResolvedValue({ success: true, data: { templates: [], total: 0 } })
     graphMocks.listStarterPacks.mockResolvedValue({
       success: true,
       data: {
@@ -236,8 +247,9 @@ describe('Phase 5 High-Impact UI Features', () => {
     expect(card.text()).toContain('Verify doc_1 verbatim excerpt in Step 4.')
 
     const links = card.findAll('a.brief-export-btn')
-    expect(links.length).toBe(2)
+    expect(links.length).toBe(3)
     expect(links[0].attributes('href')).toContain('/api/report/compare-models/brief?left=rep_a&right=rep_b&format=md')
     expect(links[1].attributes('href')).toContain('/api/report/compare-models/brief?left=rep_a&right=rep_b&format=html')
+    expect(links[2].attributes('href')).toContain('/api/report/compare-models/brief?left=rep_a&right=rep_b&format=slides')
   })
 })

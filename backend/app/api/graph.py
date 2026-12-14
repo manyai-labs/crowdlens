@@ -30,6 +30,13 @@ from ..services.calibration_ledger import (
 )
 from ..services.embedding_benchmark import DEFAULT_QUERIES, run_embedding_benchmark
 from ..services.benchmark_packs import BenchmarkError, get_starter_pack_seed, list_benchmark_packs
+from ..services.scenario_templates import (
+    ScenarioTemplateError,
+    create_scenario_template,
+    delete_scenario_template,
+    get_scenario_template,
+    list_scenario_templates,
+)
 from ..services.web_discovery import WebDiscoveryError, discover_web_sources
 from ..services.text_processor import TextProcessor
 from ..storage.extraction_cache import ExtractionCache
@@ -1638,6 +1645,52 @@ def discover_web_sources_endpoint():
             "success": False,
             "error": str(exc),
         }), 502
+
+
+@graph_bp.route('/templates', methods=['GET'])
+def list_templates():
+    """List workspace-scoped custom saved scenario templates."""
+    return jsonify({
+        "success": True,
+        "data": {
+            "templates": list_scenario_templates(),
+        },
+    })
+
+
+@graph_bp.route('/templates', methods=['POST'])
+def save_template():
+    """Save a custom reusable scenario template (prompt, text docs, and/or public URLs)."""
+    data = request.get_json(silent=True) or {}
+    try:
+        record = create_scenario_template(data)
+        return jsonify({"success": True, "data": record}), 201
+    except ScenarioTemplateError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+
+
+@graph_bp.route('/templates/<template_id>', methods=['GET'])
+def get_template(template_id: str):
+    """Fetch a single saved custom scenario template by ID."""
+    try:
+        record = get_scenario_template(template_id)
+        return jsonify({"success": True, "data": record})
+    except ScenarioTemplateError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except FileNotFoundError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 404
+
+
+@graph_bp.route('/templates/<template_id>', methods=['DELETE'])
+def remove_template(template_id: str):
+    """Delete a saved custom scenario template by ID."""
+    try:
+        delete_scenario_template(template_id)
+        return jsonify({"success": True, "message": f"Deleted template {template_id}"})
+    except ScenarioTemplateError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except FileNotFoundError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 404
 
 
 @graph_bp.route('/delete/<graph_id>', methods=['DELETE'])

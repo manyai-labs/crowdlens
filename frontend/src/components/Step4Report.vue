@@ -28,12 +28,34 @@
                  :download="`${reportId}-web-brief.html`">
                 Export Interactive Web Brief (.html)
               </a>
+              <a v-if="!staticDemoMode"
+                 class="report-download report-download-slides"
+                 :href="`${reportApiBase}/api/report/${encodeURIComponent(reportId)}/export/slides`"
+                 :download="`${reportId}-executive-slides.html`">
+                Export Slides (.html / PDF)
+              </a>
+              <button
+                v-else
+                type="button"
+                class="report-download report-download-slides"
+                @click="handleDownloadDemoSlides"
+              >
+                Export Slides (.html / PDF)
+              </button>
               <button
                 type="button"
                 class="report-download report-compare-models"
                 @click="router.push({ name: 'ModelCompare', query: { left: reportId } })"
               >
                 Compare Models
+              </button>
+              <button
+                v-if="!staticDemoMode"
+                type="button"
+                class="report-download report-parallel-models"
+                @click="router.push({ name: 'ModelCompare', query: { left: reportId, mode: 'parallel' } })"
+              >
+                ⚡ Parallel 2-Model Brief
               </button>
             </div>
             <nav v-if="reportRevision.parent_report_id" class="revision-navigation" aria-label="Report revision history">
@@ -764,6 +786,27 @@ const handleDownloadReport = async (event) => {
   const link = document.createElement('a')
   link.href = url
   link.download = `${props.reportId || 'crowdlens-demo-report'}.md`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+const handleDownloadDemoSlides = async () => {
+  const { buildDemoReportSlideDeckHtml } = await import('../utils/demoSlideDeck')
+  const sections = (reportOutline.value?.sections || []).map((sec, idx) => ({
+    title: sec.title,
+    content: generatedSections.value[idx + 1] || sec.content || '',
+  }))
+  const html = buildDemoReportSlideDeckHtml({
+    reportId: props.reportId,
+    title: reportOutline.value?.title,
+    summary: reportOutline.value?.summary,
+    sections,
+    forecastRows: forecastRows.value,
+  })
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${props.reportId || 'crowdlens-demo-report'}-executive-slides.html`
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   compareModels: vi.fn(),
   getModelDiffProviders: vi.fn(),
   runModelDiffComparison: vi.fn(),
+  runParallelModelComparison: vi.fn(),
   getReportProgress: vi.fn(),
 }))
 
@@ -16,6 +17,7 @@ vi.mock('../api/report', () => ({
   compareModels: mocks.compareModels,
   getModelDiffProviders: mocks.getModelDiffProviders,
   runModelDiffComparison: mocks.runModelDiffComparison,
+  runParallelModelComparison: mocks.runParallelModelComparison,
   getReportProgress: mocks.getReportProgress,
   getModelConsensusBriefUrl: (left, right, format = 'md') =>
     `/api/report/compare-models/brief?left=${encodeURIComponent(left)}&right=${encodeURIComponent(right)}&format=${format}`,
