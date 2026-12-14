@@ -76,4 +76,4 @@ def test_evidence_only_decimal_probability_table_cannot_escape_percent_guard():
     text = '| Outcome | Scenario probability |\n|---|---:|\n| Success | 0.416 |\n'
     issues = provenance_issues(text, grounding, forecast)
     assert any(i['code'] == 'evidence_only_probability_table' and i['blocking'] for i in issues)
-    assert not provenance_issues('Attributed source date: July 25, 2024.', grounding, forecast)
+    assert not provenance_issues('Attributed source date: March 18, 2025.', grounding, forecast)

@@ -33,11 +33,11 @@ Conditional-offer correction (2026-10-05): exact source extraction and acceptanc
 
 Conditional completion (2026-10-05): server-owned complete source excerpts avoid guarded paraphrase false positives; 752 tests/build and independent code review pass. Two ready development drafts received source-first AI support (7/7 claims, 10/10 material facts); all eight development attempts remain counted. Frozen v8 stays 0/2 ready due ordinary draft omissions and no source anchor. No publication or release-readiness claim. See [audit](audits/2026-10-05-conditional-completion.md).
 
-Claim coverage (2026-10-06): structurally valid drafts now receive exact persisted-ledger paragraphs for omitted claims, with recorded provenance and a 60-paragraph ceiling. Malformed drafts remain blocked; source audits still inspect every claim and paragraph. Saving rechecks complete claim linkage. See [verification receipt](tasks/2026-10-06-claim-coverage.md).
+Claim coverage (2026-10-06): structurally valid drafts now receive exact persisted-ledger paragraphs for omitted claims, with recorded provenance and a 60-paragraph ceiling. Malformed drafts remain blocked; source audits still inspect every claim and paragraph. Saving rechecks complete claim linkage.
 
-Source accounting (2026-10-06): each retrieved window must be represented by a ledger citation or an explicit task-irrelevance reason. One counted planning correction addresses missing windows without expanding the claim ceiling. The source audit still checks exclusions and material completeness; abstract whole-report summaries retain their existing edit boundary. See [receipt](tasks/2026-10-06-source-accounting.md).
+Source accounting (2026-10-06): each retrieved window must be represented by a ledger citation or an explicit task-irrelevance reason. One counted planning correction addresses missing windows without expanding the claim ceiling. The source audit still checks exclusions and material completeness; abstract whole-report summaries retain their existing edit boundary.
 
-Whole-report source audit (2026-10-07): corrected verified source omissions and overstatements, retained the original and frozen scenario numbers, and added bounded source prioritization, document-ID validation and legal scenario display limits. Final local validation passes 807 tests/build; dependency audits are clean. The private candidate remains `needs_review`. See [audit receipt](tasks/2026-10-07-full-report-audit.md).
+Whole-report source audit (2026-10-07): added bounded source prioritization, document-ID validation, and legal scenario display limits while preserving original reports and frozen scenario numbers; 807 local tests, production build, and dependency audits passed.
 
 Focused corrections and participant coverage (2026-10-10): report sections support
 source-checked date/number patches and single-statement wording corrections saved

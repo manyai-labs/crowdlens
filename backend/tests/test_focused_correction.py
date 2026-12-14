@@ -9,8 +9,8 @@ from app.services.report_agent import ReportManager
 from app.services.report_revisions import ReportRevisionService
 from app.utils.draft_budget import DraftBudget
 
-CORRECTION = {'old_text': 'May 29, 2025', 'new_text': 'May 29, 2023',
-              'source_quote': 'In the May 29, 2023 affidavit, Alex denies signing.'}
+CORRECTION = {'old_text': 'April 14, 2026', 'new_text': 'April 14, 2025',
+              'source_quote': 'In the April 14, 2025 affidavit, Alex denies signing.'}
 
 
 class Sources:
@@ -23,7 +23,7 @@ def run(tmp_path, monkeypatch, outcome='supported', correction=None, original=No
     correction = correction or CORRECTION
     monkeypatch.setattr(ReportManager, 'REPORTS_DIR', str(tmp_path))
     parent = sample_report()
-    parent.outline.sections[0].content = original or 'Alex denies signing in the May 29, 2025 affidavit. Check the May 29, 2025 affidavit. He could agree only if an original is produced.'
+    parent.outline.sections[0].content = original or 'Alex denies signing in the April 14, 2026 affidavit. Check the April 14, 2026 affidavit. He could agree only if an original is produced.'
     ReportManager.save_report(parent)
     store = ProposalStore(tmp_path)
     record, lease = store.admit('report_root', 'focused', 'request')
@@ -43,7 +43,7 @@ def test_focused_revision_preserves_conditions_summary_parent_and_seals_patch(tm
     parent, store, sources, result = run(tmp_path, monkeypatch)
     assert result['state'] == 'ready'
     assert result['replacement_count'] == 2
-    assert result['after']['section'] == parent.outline.sections[0].content.replace('2025', '2023')
+    assert result['after']['section'] == parent.outline.sections[0].content.replace('2026', '2025')
     revision = ReportRevisionService(store, storage=sources).accept('report_root', result['proposal_id'], result['proposal_digest'])
     assert revision.outline.summary == parent.outline.summary
     assert revision.outline.sections[1].content == parent.outline.sections[1].content
@@ -52,7 +52,7 @@ def test_focused_revision_preserves_conditions_summary_parent_and_seals_patch(tm
     assert 'inherited' in revision.revision['review_scope']
     with pytest.raises(ProposalError, match='immutable_proposal'):
         store.update(result['proposal_id'], {'accepted'}, {'focused_correction': {}})
-    tampered = copy.deepcopy(result); tampered['focused_correction']['new_text'] = 'May 29, 2022'
+    tampered = copy.deepcopy(result); tampered['focused_correction']['new_text'] = 'April 14, 2024'
     assert proposal_digest(tampered) != result['proposal_digest']
 
 
@@ -72,7 +72,7 @@ def test_changed_original_sources_block_acceptance(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('change', [
-    {'new_text': 'May 29, 2023; signing admitted'}, {'new_text': 'May 29, 2022'},
+    {'new_text': 'April 14, 2025; signing admitted'}, {'new_text': 'April 14, 2024'},
     {'old_text': 'could agree', 'new_text': 'will agree'}, {'source_quote': ''}])
 def test_only_literal_corrections_supported_by_quotation_allowed(change):
     with pytest.raises(ValueError):
@@ -80,11 +80,11 @@ def test_only_literal_corrections_supported_by_quotation_allowed(change):
 
 
 WORDING_CASES = [
-    ('The July 4 index lists the affidavit.', 'The index on PDF page 4 lists the affidavit.',
-     '[PDF page 4] INDEX Affidavit of Alex sworn July 25, 2024. DATE October 16, 2019.'),
-    ('Alex was sworn in Barrie on July 25, 2024.',
-     'Alex was in Toronto and the commissioner in Barrie for the remote oath on July 25, 2024.',
-     'SWORN REMOTELY by Alex stated as being in Toronto, before me in Barrie, July 25, 2024.')]
+    ('The June 4 index lists the affidavit.', 'The index on PDF page 4 lists the affidavit.',
+     '[PDF page 4] INDEX Affidavit of Alex sworn March 18, 2025. DATE November 12, 2021.'),
+    ('Alex was sworn in Northgate on March 18, 2025.',
+     'Alex was in Cedarbrook and the commissioner in Northgate for the remote oath on March 18, 2025.',
+     'SWORN REMOTELY by Alex stated as being in Cedarbrook, before me in Northgate, March 18, 2025.')]
 
 
 @pytest.mark.parametrize('old,new,quote', WORDING_CASES)

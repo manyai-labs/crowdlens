@@ -19,7 +19,7 @@ import forecast_runtime  # noqa: E402
 def test_forecast_settings_infer_legal_case_and_defaults():
     settings = normalize_forecast_settings(
         {},
-        simulation_requirement="Predict the outcome of a Mareva injunction motion in court.",
+        simulation_requirement="Predict the outcome of a preliminary injunction motion in court.",
         entity_types=["Plaintiff", "Defendant", "Judge"],
     )
 
@@ -42,7 +42,7 @@ def test_legal_config_defaults_create_domain_events_and_agent_rules():
     )
     judge = EntityNode(
         uuid="judge-1",
-        name="Ontario Superior Court",
+        name="District Commercial Court",
         labels=["Entity", "Judge"],
         summary="Court handling the motion.",
         attributes={},
@@ -64,7 +64,7 @@ def test_oasis_profile_forecast_fields_avoid_generic_personas():
 
     profile = generator._apply_forecast_profile_fields(
         {"persona": "A court actor."},
-        "Ontario Superior Court",
+        "District Commercial Court",
         "Judge",
         "Court hearing the injunction motion.",
     )
